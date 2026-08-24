@@ -100,9 +100,9 @@ describe("useVoiceConversation", () => {
     expect(vi.mocked(listenOnce)).toHaveBeenCalledTimes(1);
 
     act(() => result.current.toggle());
-    await waitFor(() => expect(vi.mocked(listenOnce)).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 2 }));
+    expect(vi.mocked(listenOnce)).toHaveBeenCalledTimes(2);
     expect(onAddRound).not.toHaveBeenCalled();
-    expect(result.current.draftScores).toEqual({ alex: 3, sam: 2 });
   });
 
   it("treats non-dictation speech as unknown without changing the draft", async () => {
