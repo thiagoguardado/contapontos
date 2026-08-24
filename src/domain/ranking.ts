@@ -25,13 +25,13 @@ export function rankingFor(game: Game, rounds: Round[] = game.rounds, locale: Lo
   });
 }
 
-export function spokenRanking(game: Game, locale: Locale = "en", rounds: Round[] = game.rounds): string {
+export function rankingText(game: Game, locale: Locale = "en", rounds: Round[] = game.rounds): string {
   const messages = getMessages(locale);
   const entries = rankingFor(game, rounds, locale);
   if (entries.length === 0) return messages.voice.noPlayers;
-  return `${messages.voice.ranking}. ${entries
-    .map(({ player, position, total }) => `${position}, ${player.name}, ${total} ${Math.abs(total) === 1 ? messages.voice.point : messages.voice.points}`)
-    .join(messages.voice.scoreListSeparator)}.`;
+  return `${messages.voice.ranking}: ${entries
+    .map(({ player, position, total }) => `${position}. ${player.name} — ${total} ${Math.abs(total) === 1 ? messages.voice.point : messages.voice.points}`)
+    .join(messages.voice.scoreListSeparator)}`;
 }
 
 export function shareText(game: Game, locale: Locale = "en"): string {

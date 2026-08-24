@@ -26,10 +26,6 @@ function phaseLabel(phase: VoicePhase, messages: Messages): string {
     starting: messages.voice.phase.starting,
     listening: messages.voice.phase.listening,
     parsing: messages.voice.phase.parsing,
-    "speaking-review": messages.voice.phase.speakingReview,
-    "awaiting-decision": messages.voice.phase.awaitingDecision,
-    applying: messages.voice.phase.applying,
-    "speaking-ranking": messages.voice.phase.speakingRanking,
     error: messages.voice.phase.error,
   };
   return labels[phase];
@@ -58,7 +54,7 @@ function ScoreForm({ game, initial, title, onSave, onClose }: {
     onSave(Object.fromEntries(game.players.map((player) => [player.id, Number.parseInt(scoreInputs[player.id], 10)])));
   };
   return (
-    <div className="modal-backdrop" role="presentation">
+    <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="score-form-title">
         <div className="sheet-header">
           <div><p className="eyebrow">{messages.game.manualEntry}</p><h2 id="score-form-title">{title}</h2></div>
@@ -91,7 +87,7 @@ function ScoreForm({ game, initial, title, onSave, onClose }: {
                     const next = value.startsWith("-") ? value.slice(1) || "0" : value === "0" ? "-" : `-${value}`;
                     return { ...current, [player.id]: next };
                   })}
-                >+/−</button>
+                >±</button>
               </span>
             </div>
           ))}
@@ -215,25 +211,20 @@ export default function GamePage() {
   const onAddRound = useCallback((scores: Record<PlayerId, number>) => {
     if (game) addRound(game.id, scores, "voice");
   }, [addRound, game]);
-  const onDeleteRound = useCallback((roundId: string) => {
-    if (game) deleteRound(game.id, roundId);
-  }, [deleteRound, game]);
-  const onFinish = useCallback(() => {
-    if (game) finishGame(game.id);
-  }, [finishGame, game]);
 
   const emptyGame: Game = { id: "", startedAt: "", status: "active", players: [], rounds: [] };
-  const voice = useVoiceConversation({ game: game ?? emptyGame, locale, onAddRound, onDeleteRound, onFinish });
+  const voice = useVoiceConversation({ game: game ?? emptyGame, locale, onAddRound });
   const ranking = useMemo(() => game ? rankingFor(game, game.rounds, locale) : [], [game, locale]);
+  const draft = voice.draftScores;
   const [dockInputs, setDockInputs] = useState<Record<PlayerId, string>>({});
 
   useEffect(() => {
-    if (voice.status.draftScores) {
-      setDockInputs(Object.fromEntries(Object.entries(voice.status.draftScores).map(([id, v]) => [id, String(v)])));
-    } else {
-      setDockInputs({});
-    }
-  }, [voice.status.draftScores]);
+    setDockInputs(draft ? Object.fromEntries(Object.entries(draft).map(([id, value]) => [id, String(value)])) : {});
+  }, [draft]);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [panel]);
 
   useEffect(() => {
     if (game?.status === "finished") releaseMicrophoneCapture();
@@ -241,7 +232,6 @@ export default function GamePage() {
 
   if (!game) return <Navigate to="/" replace />;
   const canEdit = game.status === "active" || editingFinished;
-  const voiceActive = voice.status.phase === "starting" || voice.status.phase === "listening";
 
   const share = async () => {
     const text = shareText(game, locale);
@@ -265,7 +255,6 @@ export default function GamePage() {
   };
 
   const panelTitle = panel === "ranking" ? messages.game.ranking : panel === "history" ? messages.game.rounds : messages.game.players;
-  const currentPhase = phaseLabel(voice.status.phase, messages);
 
   return (
     <main className={`game-page ${game.status === "finished" ? "finished" : ""}`}>
@@ -291,7 +280,7 @@ export default function GamePage() {
 
         {panel === "ranking" && <div className="ranking-list" aria-label={messages.game.currentRanking}>
           {ranking.map(({ player, total, position }, index) => (
-            <article className={`ranking-row place-${position}`} key={player.id}>
+            <article className={`ranking-row ${index === 0 && game.rounds.length > 0 ? "leader" : ""}`} key={player.id}>
               <span className="rank-position">{index === 0 && game.rounds.length > 0 && <span className="leader-emoji" aria-hidden="true">🏆</span>}{ordinal(position, locale)}</span>
               <span className="rank-name"><strong>{player.name}</strong>{index === 0 && game.rounds.length > 0 && <small>{messages.game.leading}</small>}</span>
               <strong className="rank-score">{total}</strong>
@@ -302,8 +291,6 @@ export default function GamePage() {
         {panel === "history" && <HistoryPanel game={game} canEdit={canEdit} updateRound={(roundId, scores) => updateRound(game.id, roundId, scores)} deleteRound={(roundId) => deleteRound(game.id, roundId)} />}
         {panel === "players" && <PlayersPanel game={game} canEdit={canEdit} renamePlayer={(playerId, name) => renamePlayer(game.id, playerId, name)} addPlayer={(name) => addPlayer(game.id, name)} removePlayer={(playerId) => removePlayer(game.id, playerId)} />}
 
-
-
         {game.status === "finished" && panel === "ranking" && <div className="result-actions">
           <button className="primary-button" onClick={() => void share()}>{messages.game.shareResult}</button>
           <button className="secondary-button" onClick={() => setEditingFinished((value) => !value)}>{editingFinished ? messages.game.stopEditing : messages.game.editResult}</button>
@@ -311,73 +298,74 @@ export default function GamePage() {
       </section>
 
       {game.status === "active" && <div className="voice-dock">
-        <div className="voice-dock-panel">
-          {(voice.status.transcript || voiceActive) && (
-            <blockquote className="dock-transcript" aria-live="polite">
-              {voice.status.transcript ? `“${voice.status.transcript}”` : messages.voice.listening}
-            </blockquote>
+        <div className={`voice-dock-panel ${draft ? "has-draft" : ""}`}>
+          {(voice.status.transcript) && (
+            <blockquote className="dock-transcript" aria-live="polite">“{voice.status.transcript}”</blockquote>
           )}
-          {voice.status.draftScores && (
-            <div className="dock-edit-scores">
-              {game.players.map((player) => (
-                <label key={player.id} className="dock-score-field">
-                  <span>{player.name}</span>
-                  <input
-                    aria-label={`${player.name} score`}
-                    inputMode="numeric"
-                    pattern="-?[0-9]*"
-                    value={dockInputs[player.id] ?? String(voice.status.draftScores?.[player.id] ?? 0)}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      if (/^-?\d*$/.test(v)) {
-                        setDockInputs((cur) => ({ ...cur, [player.id]: v }));
-                        if (v !== "" && v !== "-") voice.updateDraftScore(player.id, v);
-                      }
-                    }}
-                    onBlur={() => {
-                      const v = dockInputs[player.id] ?? "";
-                      if (!/^-?\d+$/.test(v)) {
-                        setDockInputs((cur) => ({ ...cur, [player.id]: String(voice.status.draftScores?.[player.id] ?? 0) }));
-                      }
-                    }}
-                  />
-                </label>
-              ))}
+          {draft && (
+            <div className="dock-edit" role="group" aria-label={messages.game.pendingDraft}>
+              <div className="dock-edit-scores">
+                {game.players.map((player) => (
+                  <label key={player.id} className="dock-score-field">
+                    <span>{player.name}</span>
+                    <span className="dock-score-control">
+                      <button
+                        type="button"
+                        className="dock-step"
+                        aria-label={messages.game.decreaseScore(player.name)}
+                        onClick={() => voice.nudgeDraftScore(player.id, -1)}
+                      >−</button>
+                      <input
+                        aria-label={`${player.name} score`}
+                        inputMode="numeric"
+                        pattern="-?[0-9]*"
+                        value={dockInputs[player.id] ?? String(draft[player.id] ?? 0)}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (/^-?\d*$/.test(value)) {
+                            setDockInputs((current) => ({ ...current, [player.id]: value }));
+                            if (value !== "" && value !== "-") voice.updateDraftScore(player.id, value);
+                          }
+                        }}
+                        onBlur={() => {
+                          const value = dockInputs[player.id] ?? "";
+                          if (!/^-?\d+$/.test(value)) {
+                            setDockInputs((current) => ({ ...current, [player.id]: String(draft[player.id] ?? 0) }));
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="dock-step"
+                        aria-label={messages.game.increaseScore(player.name)}
+                        onClick={() => voice.nudgeDraftScore(player.id, 1)}
+                      >+</button>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <div className="voice-dock-actions">
+                <button className="dock-action ghost" onClick={voice.cancelDraft}>{messages.common.cancel}</button>
+                <button className="dock-action confirm" onClick={voice.confirmDraft}>{messages.common.confirm}</button>
+              </div>
             </div>
           )}
-          {voice.status.draftScores ? (
-            <div className="voice-dock-actions">
-              <button className="manual-link dock-action" onClick={() => setManualOpen(true)}>{messages.game.type}</button>
-              <button className="voice-confirm dock-action" onClick={voice.confirmPending}>{messages.common.confirm}</button>
+          <div className="dock-bar">
+            <div className="dock-status">
+              <strong className={voice.status.phase === "error" ? "error" : ""}>{voice.status.message || phaseLabel(voice.status.phase, messages)}</strong>
+              {!voice.supported && <small>{messages.game.voiceUnavailable}</small>}
             </div>
-          ) : (
-            <div className="voice-dock-actions">
-              <button className="manual-link dock-action" onClick={() => setManualOpen(true)}>{messages.game.type}</button>
-            </div>
-          )}
-          <button
-            className={`main-mic ${voiceActive ? "active" : ""}`}
-            aria-label={voiceActive ? messages.setup.endConversation : messages.game.talkToScoreboard}
-            onPointerDown={(event) => {
-              event.preventDefault();
-              event.currentTarget.setPointerCapture(event.pointerId);
-              voice.activate();
-            }}
-            onPointerUp={(event) => { event.preventDefault(); voice.release(); }}
-            onPointerCancel={voice.cancel}
-            onLostPointerCapture={() => voice.release()}
-            onKeyDown={(event) => {
-              if ((event.key === "Enter" || event.key === " ") && !event.repeat) voice.activate();
-            }}
-            onKeyUp={(event) => { if (event.key === "Enter" || event.key === " ") voice.release(); }}
-          >
-            <strong aria-hidden="true">🎤</strong>
-            <span className="sr-only">{voiceActive ? messages.game.stopVoice : messages.game.startVoice}</span>
-            <span className="mic-volume" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(voice.volume, voice.microphone.rms)})` }} /></span>
-          </button>
-          <div className="voice-dock-copy">
-            <strong>{voiceActive ? currentPhase : messages.game.talkToScoreboard}</strong>
-            <small>{voice.supported ? messages.game.commandHint : messages.game.voiceUnavailable}</small>
+            {!draft && <button className="dock-action manual" onClick={() => setManualOpen(true)}>{messages.game.type}</button>}
+            <button
+              className={`main-mic ${voice.listening ? "listening" : ""}`}
+              aria-pressed={voice.listening}
+              aria-label={voice.listening ? messages.game.stopVoice : messages.game.startVoice}
+              disabled={voice.busy && !voice.listening}
+              onClick={voice.toggle}
+            >
+              <strong aria-hidden="true">🎤</strong>
+              <span className="sr-only">{voice.listening ? messages.game.stopVoice : messages.game.startVoice}</span>
+            </button>
           </div>
         </div>
       </div>}

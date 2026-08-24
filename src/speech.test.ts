@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { finishListening, getSpeechErrorCode, listenOnce, releaseMicrophoneCapture, speak, SpeechCaptureFailure, SpeechRecognitionFailure, stopAudio, supportsRecognition } from "./speech";
+import { finishListening, getSpeechErrorCode, listenOnce, releaseMicrophoneCapture, SpeechRecognitionFailure, stopAudio, supportsRecognition } from "./speech";
 
 class FakeRecognition {
   lang = "";
@@ -46,16 +46,6 @@ class FakeRecognition {
   dispatchEvent() { return true; }
 }
 
-class FakeUtterance {
-  text: string;
-  lang = "";
-  rate = 1;
-  voice: SpeechSynthesisVoice | null = null;
-  onend: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  constructor(text: string) { this.text = text; }
-}
-
 describe("native speech — iOS-hardened", () => {
   afterEach(() => {
     stopAudio();
@@ -91,7 +81,7 @@ describe("native speech — iOS-hardened", () => {
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 
-  it("uses push-to-talk: finishListening triggers stop and resolves", async () => {
+  it("uses tap-to-talk: finishListening triggers stop and resolves", async () => {
     class HoldRecognition extends FakeRecognition {
       start() {
         queueMicrotask(() => { this.onstart?.(); this.onaudiostart?.(); });
@@ -148,7 +138,7 @@ describe("native speech — iOS-hardened", () => {
     }
     window.SpeechRecognition = InterimRecognition as unknown as SpeechRecognitionConstructor;
     const onInterim = vi.fn();
-    const result = listenOnce("en", 10_000, [], vi.fn(), vi.fn(), onInterim);
+    const result = listenOnce("en", 10_000, [], vi.fn(), onInterim);
     await expect(result).resolves.toBe("Alex ten");
     expect(onInterim).toHaveBeenCalledWith("Alex");
   });
@@ -237,33 +227,5 @@ describe("native speech — iOS-hardened", () => {
     await Promise.resolve();
     stopAudio();
     await expect(result).rejects.toMatchObject({ code: "aborted" });
-  });
-
-  it("accepts SpeechCaptureFailure alias for backward compat", () => {
-    const e = new SpeechCaptureFailure("aborted", "test");
-    expect(getSpeechErrorCode(e)).toBe("aborted");
-  });
-
-  it("configures synthesis for the selected language and cancels any active recognition", async () => {
-    let utterance: FakeUtterance | undefined;
-    vi.stubGlobal("SpeechSynthesisUtterance", FakeUtterance);
-    Object.defineProperty(window, "speechSynthesis", {
-      configurable: true,
-      value: {
-        cancel: vi.fn(),
-        getVoices: vi.fn(() => []),
-        speak: vi.fn((next: FakeUtterance) => { utterance = next; queueMicrotask(() => next.onend?.()); }),
-      },
-    });
-    class WaitingRecognition extends FakeRecognition { start() { this.onstart?.(); } }
-    window.SpeechRecognition = WaitingRecognition as unknown as SpeechRecognitionConstructor;
-    const listening = listenOnce("en");
-    const listeningExpect = expect(listening).rejects.toMatchObject({ code: "aborted" });
-    await Promise.resolve();
-    await speak("Hello", "en");
-    expect(utterance?.lang).toBe("en-US");
-    await listeningExpect;
-    await speak("Olá", "pt-BR");
-    expect(utterance?.lang).toBe("pt-BR");
   });
 });

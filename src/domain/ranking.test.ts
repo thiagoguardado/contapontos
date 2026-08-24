@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Game } from "../types";
-import { rankingFor, shareText, spokenRanking } from "./ranking";
+import { rankingFor, rankingText, shareText } from "./ranking";
 
 const game: Game = {
   id: "game",
@@ -23,10 +23,10 @@ describe("ranking", () => {
     ]);
   });
 
-  it("creates localized spoken and shareable text", () => {
-    expect(spokenRanking(game, "en")).toContain("1, Ana, 10 points");
+  it("creates localized ranking and shareable text", () => {
+    expect(rankingText(game, "en")).toContain("1. Ana — 10 points");
     expect(shareText(game, "en")).toContain("1. Bia — 10 points");
-    expect(spokenRanking(game, "pt-BR")).toContain("1, Ana, 10 pontos");
+    expect(rankingText(game, "pt-BR")).toContain("1. Ana — 10 pontos");
     expect(shareText(game, "pt-BR")).toContain("Resultado da partida");
   });
 });

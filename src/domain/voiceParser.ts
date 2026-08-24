@@ -5,72 +5,21 @@ import { normalizeSpeech, parseLocalizedNumber } from "./numbers";
 
 export type GameVoiceCommand =
   | { type: "draft-round"; scores: Record<PlayerId, number>; omitted: Player[] }
-  | { type: "correct-score"; playerId: PlayerId; score: number }
-  | { type: "confirm" }
-  | { type: "repeat" }
-  | { type: "read-ranking" }
-  | { type: "read-round"; roundNumber?: number }
-  | { type: "undo-last-round" }
-  | { type: "finish-game" }
-  | { type: "cancel" }
   | { type: "unknown"; transcript: string; hint?: string };
 
-export type SetupVoiceCommand =
-  | { type: "confirm" }
-  | { type: "repeat" }
-  | { type: "cancel" }
-  | { type: "add"; name: string }
-  | { type: "remove"; name: string }
-  | { type: "rename"; from: string; to: string }
-  | { type: "names"; names: string[] }
-  | { type: "unknown" };
-
-type Lexicon = {
-  confirm: string[];
-  cancel: string[];
-  repeat: string[];
-  correctionPrefixes: string[];
-  correctionJoiners: string;
+const RESERVED_NAME_TOKENS: Record<Locale, Set<string>> = {
+  en: new Set([
+    "and", "at", "change", "correct", "is", "minus", "negative", "point", "points",
+    "score", "set", "to", "with",
+  ]),
+  "pt-BR": new Set([
+    "com", "corrigir", "e", "eh", "fica", "menos", "negativo", "para", "ponto", "pontos",
+  ]),
 };
-
-const LEXICONS: Record<Locale, Lexicon> = {
-  en: {
-    confirm: ["confirm", "confirmed", "approve", "approved", "save", "go ahead", "save it"],
-    cancel: ["cancel", "discard", "forget it", "never mind"],
-    repeat: ["repeat", "say again", "repeat that", "say that again"],
-    correctionPrefixes: ["correct", "change", "set", "correction"],
-    correctionJoiners: "to|at|is|with",
-  },
-  "pt-BR": {
-    confirm: ["confirmar", "confirmado", "aprovar", "aprovado", "salvar", "pode salvar", "pode adicionar"],
-    cancel: ["cancelar", "cancela", "descartar", "esquecer"],
-    repeat: ["repetir", "repete", "dizer novamente", "falar novamente"],
-    correctionPrefixes: ["corrigir", "correcao"],
-    correctionJoiners: "para|e|eh|fica|com",
-  },
-};
-
-function hasPhrase(normalized: string, phrases: string[]): boolean {
-  const padded = ` ${normalized} `;
-  return phrases.some((phrase) => normalized === phrase || padded.includes(` ${phrase} `));
-}
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-
-const RESERVED_NAME_TOKENS: Record<Locale, Set<string>> = {
-  en: new Set([
-    "and", "at", "cancel", "change", "confirm", "correct", "finish", "game", "is", "last",
-    "minus", "negative", "point", "points", "ranking", "read", "repeat", "round", "save", "score",
-    "scoreboard", "set", "standings", "to", "undo", "who", "winning", "with",
-  ]),
-  "pt-BR": new Set([
-    "cancelar", "com", "confirmar", "corrigir", "desfazer", "e", "eh", "encerrar", "finalizar",
-    "fica", "ganhando", "jogo", "menos", "negativo", "para", "placar", "ponto", "pontos", "quem",
-    "ranking", "repetir", "rodada", "salvar", "terminar", "ultima",
-  ]),
-};
 
 function editDistance(left: string, right: string): number {
   const previous = Array.from({ length: right.length + 1 }, (_, index) => index);
@@ -96,7 +45,7 @@ function scoreFollows(tokens: string[], nameIndex: number, locale: Locale): bool
 }
 
 /**
- * Whisper often returns a plausible spelling for a proper name. Correct only
+ * Speech often returns a plausible spelling for a proper name. Correct only
  * a single word that is immediately associated with a score and has one clear
  * close match among the players. Ambiguous words are deliberately untouched.
  */
@@ -125,22 +74,6 @@ function canonicalizePlayerNames(transcript: string, players: Player[], locale: 
     if (second && (second.distance === best.distance || second.similarity >= best.similarity - 0.12)) return token;
     return best.normalized;
   }).join(" ");
-}
-
-function correctionFrom(transcript: string, players: Player[], locale: Locale): GameVoiceCommand | null {
-  const normalized = ` ${canonicalizePlayerNames(transcript, players, locale)} `;
-  const lexicon = LEXICONS[locale];
-  for (const player of players) {
-    const name = normalizeSpeech(player.name);
-    const match = new RegExp(`\\b${escapeRegExp(name)}\\b`).exec(normalized);
-    if (!match) continue;
-    const afterName = normalized
-      .slice((match.index ?? 0) + match[0].length)
-      .replace(new RegExp(`^\\s*(?:${lexicon.correctionJoiners})\\s+`), "");
-    const score = parseLocalizedNumber(afterName, locale);
-    if (score !== null) return { type: "correct-score", playerId: player.id, score };
-  }
-  return null;
 }
 
 function roundFrom(transcript: string, players: Player[], locale: Locale): GameVoiceCommand | null {
@@ -180,47 +113,15 @@ function roundFrom(transcript: string, players: Player[], locale: Locale): GameV
   return { type: "draft-round", scores, omitted: players.filter((player) => !mentioned.has(player.id)) };
 }
 
+/**
+ * Voice dictation is names + scores only. Every other action (confirm,
+ * cancel, ranking, undo, finish) is manual — buttons and editable fields.
+ */
 export function parseGameVoiceCommand(
   transcript: string,
   players: Player[],
-  hasPendingRound: boolean,
   locale: Locale = "en",
 ): GameVoiceCommand {
-  const normalized = normalizeSpeech(transcript);
-  const lexicon = LEXICONS[locale];
-
-  if (hasPhrase(normalized, lexicon.cancel)) return { type: "cancel" };
-  if (hasPhrase(normalized, lexicon.confirm)) return { type: "confirm" };
-
-  if (locale === "pt-BR") {
-    const roundMatch = normalized.match(/(?:repetir|dizer|ler)(?: a)? rodada (.+)$/);
-    if (roundMatch) {
-      const value = roundMatch[1] === "ultima" ? undefined : parseLocalizedNumber(roundMatch[1], locale) ?? undefined;
-      return { type: "read-round", roundNumber: value };
-    }
-    if (normalized.includes("ultima rodada") && normalized.includes("repet")) return { type: "read-round" };
-    if (normalized.includes("desfazer") && normalized.includes("rodada")) return { type: "undo-last-round" };
-    if (normalized.includes("finalizar") || normalized.includes("encerrar jogo") || normalized.includes("terminar jogo")) return { type: "finish-game" };
-    if (normalized === "ranking" || normalized.includes("placar") || normalized.includes("quem esta ganhando") || normalized.includes("classificacao")) return { type: "read-ranking" };
-  } else {
-    const roundMatch = normalized.match(/(?:repeat|say|read)(?: the)? (?:round) (.+)$/);
-    if (roundMatch) {
-      const value = roundMatch[1] === "last" ? undefined : parseLocalizedNumber(roundMatch[1], locale) ?? undefined;
-      return { type: "read-round", roundNumber: value };
-    }
-    if (normalized.includes("last round") && normalized.includes("repeat")) return { type: "read-round" };
-    if (normalized.includes("undo") && normalized.includes("round")) return { type: "undo-last-round" };
-    if (normalized.includes("finish game") || normalized.includes("end game") || normalized === "finish") return { type: "finish-game" };
-    if (normalized === "ranking" || normalized.includes("scoreboard") || normalized.includes("who is winning") || normalized.includes("standings")) return { type: "read-ranking" };
-  }
-
-  if (hasPhrase(normalized, lexicon.repeat)) return { type: "repeat" };
-
-  if (hasPendingRound || lexicon.correctionPrefixes.some((prefix) => normalized.startsWith(prefix))) {
-    const correction = correctionFrom(transcript, players, locale);
-    if (correction) return correction;
-  }
-
   return roundFrom(transcript, players, locale) ?? { type: "unknown", transcript };
 }
 
@@ -240,31 +141,4 @@ export function parsePlayerNames(transcript: string, locale: Locale = "en"): str
   return expanded
     .map((name) => name.replace(new RegExp(`^${conjunction}\\s+`, "i"), "").trim())
     .filter((name) => name && !ignored.includes(normalizeSpeech(name)));
-}
-
-export function parseSetupVoiceCommand(transcript: string, hasNames: boolean, locale: Locale = "en"): SetupVoiceCommand {
-  const normalized = normalizeSpeech(transcript);
-  const lexicon = LEXICONS[locale];
-  if (hasPhrase(normalized, lexicon.cancel)) return { type: "cancel" };
-  if (hasPhrase(normalized, lexicon.confirm)) return { type: "confirm" };
-  if (hasPhrase(normalized, lexicon.repeat)) return { type: "repeat" };
-
-  const rename = locale === "pt-BR"
-    ? transcript.match(/^\s*(?:corrigir|renomear)\s+(.+?)\s+para\s+(.+?)\s*$/i)
-    : transcript.match(/^\s*(?:correct|rename|change)\s+(.+?)\s+(?:to|as)\s+(.+?)\s*$/i);
-  if (rename) return { type: "rename", from: rename[1].trim(), to: rename[2].trim() };
-  const add = locale === "pt-BR"
-    ? transcript.match(/^\s*(?:adicionar|incluir)\s+(.+?)\s*$/i)
-    : transcript.match(/^\s*(?:add|include)\s+(.+?)\s*$/i);
-  if (add) return { type: "add", name: add[1].trim() };
-  const remove = locale === "pt-BR"
-    ? transcript.match(/^\s*(?:remover|excluir|tirar)\s+(.+?)\s*$/i)
-    : transcript.match(/^\s*(?:remove|delete)\s+(.+?)\s*$/i);
-  if (remove) return { type: "remove", name: remove[1].trim() };
-
-  if (!hasNames) {
-    const names = parsePlayerNames(transcript, locale);
-    if (names.length > 0) return { type: "names", names };
-  }
-  return { type: "unknown" };
 }

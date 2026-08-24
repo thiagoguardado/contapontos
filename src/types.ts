@@ -37,10 +37,6 @@ export type VoicePhase =
   | "starting"
   | "listening"
   | "parsing"
-  | "speaking-review"
-  | "awaiting-decision"
-  | "applying"
-  | "speaking-ranking"
   | "error";
 
 export type VoiceStatus = {

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listenOnce, speak } from "../speech";
+import { listenOnce } from "../speech";
 import type { Game } from "../types";
 import { useVoiceConversation } from "./useVoiceConversation";
 
@@ -8,8 +8,6 @@ vi.mock("../speech", () => ({
   finishListening: vi.fn(),
   getSpeechErrorCode: (error: unknown) => error instanceof Error ? error.message : "speech-error",
   listenOnce: vi.fn(),
-  requiresUserGestureBetweenRecognitions: vi.fn(() => /iPad|iPhone|iPod/i.test(window.navigator.userAgent)),
-  speak: vi.fn().mockResolvedValue(undefined),
   stopAudio: vi.fn(),
   supportsRecognition: vi.fn(() => true),
   useMicrophoneHealth: vi.fn(() => ({ phase: "ready", rms: 0, peak: 0, framesReceived: 1, samplesReceived: 128, lastFrameAt: 1, trackState: "live", trackMuted: false, contextState: "running" })),
@@ -23,96 +21,107 @@ const game: Game = {
   rounds: [],
 };
 
+function setup(overrides: Partial<Parameters<typeof useVoiceConversation>[0]> = {}) {
+  const onAddRound = vi.fn();
+  const hook = renderHook(() => useVoiceConversation({
+    game: overrides.game ?? game,
+    locale: overrides.locale ?? "en",
+    onAddRound,
+  }));
+  return { ...hook, onAddRound };
+}
+
 describe("useVoiceConversation", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.restoreAllMocks());
 
-  it("drafts, corrects with another press, and confirms with the button", async () => {
+  it("drafts from one tap and confirms with the button", async () => {
+    vi.mocked(listenOnce).mockResolvedValueOnce("Alex zero and Sam seven");
+    const { result, onAddRound } = setup();
+
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 0, sam: 7 }));
+    expect(onAddRound).not.toHaveBeenCalled();
+
+    act(() => result.current.confirmDraft());
+    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 0, sam: 7 }));
+    expect(result.current.draftScores).toBeUndefined();
+  });
+
+  it("merges partial dictations across several taps", async () => {
     vi.mocked(listenOnce)
-      .mockResolvedValueOnce("Alex zero and Sam seven")
-      .mockResolvedValueOnce("correct Sam to nine");
-    const onAddRound = vi.fn();
-    const { result } = renderHook(() => useVoiceConversation({
-      game,
-      locale: "en",
-      onAddRound,
-      onDeleteRound: vi.fn(),
-      onFinish: vi.fn(),
-    }));
+      .mockResolvedValueOnce("Alex three")
+      .mockResolvedValueOnce("Sam five");
+    const { result, onAddRound } = setup();
 
-    act(() => result.current.activate());
-    await waitFor(() => expect(result.current.confirmationPending).toBe(true));
-    act(() => result.current.activate());
-    await waitFor(() => expect(result.current.status.draftScores).toEqual({ alex: 0, sam: 9 }));
-    act(() => result.current.confirmPending());
-    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 0, sam: 9 }));
-    expect(vi.mocked(listenOnce)).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(speak).mock.calls.at(-1)?.[0]).toContain("Ranking");
-    expect(vi.mocked(speak).mock.calls.at(-1)?.[1]).toBe("en");
-  });
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 0 }));
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 }));
 
-  it("does not save before confirmation", async () => {
-    vi.mocked(listenOnce).mockResolvedValueOnce("Alex three and Sam five");
-    const onAddRound = vi.fn();
-    const { result } = renderHook(() => useVoiceConversation({ game, locale: "en", onAddRound, onDeleteRound: vi.fn(), onFinish: vi.fn() }));
-
-    act(() => result.current.activate());
-    await waitFor(() => expect(result.current.confirmationPending).toBe(true));
-    expect(onAddRound).not.toHaveBeenCalled();
-    act(() => result.current.cancel());
-    expect(onAddRound).not.toHaveBeenCalled();
-  });
-
-  it("shows a complete draft without reading every score aloud", async () => {
-    vi.mocked(listenOnce).mockResolvedValueOnce("Alex three and Sam five");
-    const onAddRound = vi.fn();
-    const { result } = renderHook(() => useVoiceConversation({ game, locale: "en", onAddRound, onDeleteRound: vi.fn(), onFinish: vi.fn() }));
-
-    act(() => result.current.activate());
-    await waitFor(() => expect(result.current.confirmationPending).toBe(true));
-    act(() => result.current.confirmPending());
+    act(() => result.current.confirmDraft());
     await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 3, sam: 5 }));
-
-    expect(vi.mocked(speak)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(speak).mock.calls[0]?.[0]).toContain("Round saved");
   });
 
-  it("only speaks the omission warning before confirmation", async () => {
-    vi.mocked(listenOnce).mockResolvedValueOnce("Alex three");
-    const { result } = renderHook(() => useVoiceConversation({ game, locale: "en", onAddRound: vi.fn(), onDeleteRound: vi.fn(), onFinish: vi.fn() }));
+  it("does not save before confirmation and can cancel the draft", async () => {
+    vi.mocked(listenOnce).mockResolvedValueOnce("Alex three and Sam five");
+    const { result, onAddRound } = setup();
 
-    act(() => result.current.activate());
-    await waitFor(() => expect(vi.mocked(speak)).toHaveBeenCalledWith(expect.stringContaining("Sam was not mentioned"), "en"));
-
-    expect(vi.mocked(speak).mock.calls[0]?.[0]).not.toContain("Alex, 3");
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 }));
+    act(() => result.current.cancelDraft());
+    expect(result.current.draftScores).toBeUndefined();
+    act(() => result.current.confirmDraft());
+    expect(onAddRound).not.toHaveBeenCalled();
   });
 
-  it("uses one recognition turn for every press on all browsers", async () => {
+  it("adjusts the draft manually with steppers and text input", async () => {
+    vi.mocked(listenOnce).mockResolvedValueOnce("Alex three and Sam five");
+    const { result, onAddRound } = setup();
+
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 }));
+    act(() => result.current.nudgeDraftScore("alex", 2));
+    expect(result.current.draftScores).toEqual({ alex: 5, sam: 5 });
+    act(() => result.current.updateDraftScore("sam", "-1"));
+    expect(result.current.draftScores).toEqual({ alex: 5, sam: -1 });
+    act(() => result.current.confirmDraft());
+    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 5, sam: -1 }));
+  });
+
+  it("uses one recognition turn per tap", async () => {
     vi.mocked(listenOnce)
       .mockResolvedValueOnce("Alex three and Sam five")
-      .mockResolvedValueOnce("ranking");
-    const onAddRound = vi.fn();
-    const { result } = renderHook(() => useVoiceConversation({ game, locale: "en", onAddRound, onDeleteRound: vi.fn(), onFinish: vi.fn() }));
+      .mockResolvedValueOnce("Sam two");
+    const { result, onAddRound } = setup();
 
-    act(() => result.current.activate());
-    await waitFor(() => expect(result.current.waitingForTap).toBe(true));
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 }));
     expect(vi.mocked(listenOnce)).toHaveBeenCalledTimes(1);
 
-    act(() => result.current.activate());
+    act(() => result.current.toggle());
     await waitFor(() => expect(vi.mocked(listenOnce)).toHaveBeenCalledTimes(2));
     expect(onAddRound).not.toHaveBeenCalled();
-    expect(vi.mocked(listenOnce)).toHaveBeenCalledTimes(2);
+    expect(result.current.draftScores).toEqual({ alex: 3, sam: 2 });
   });
 
-  it("uses Portuguese commands when Portuguese is selected", async () => {
-    vi.mocked(listenOnce).mockResolvedValueOnce("Alex três e Sam cinco");
-    const onAddRound = vi.fn();
-    const { result } = renderHook(() => useVoiceConversation({ game, locale: "pt-BR", onAddRound, onDeleteRound: vi.fn(), onFinish: vi.fn() }));
+  it("treats non-dictation speech as unknown without changing the draft", async () => {
+    vi.mocked(listenOnce).mockResolvedValueOnce("ranking");
+    const { result } = setup();
 
-    act(() => result.current.activate());
-    await waitFor(() => expect(result.current.confirmationPending).toBe(true));
-    act(() => result.current.confirmPending());
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.status.phase).toBe("idle"));
+    expect(result.current.draftScores).toBeUndefined();
+    expect(result.current.status.message).toContain("did not understand");
+  });
+
+  it("uses Portuguese dictation when Portuguese is selected", async () => {
+    vi.mocked(listenOnce).mockResolvedValueOnce("Alex três e Sam cinco");
+    const { result, onAddRound } = setup({ locale: "pt-BR" });
+
+    act(() => result.current.toggle());
+    await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 }));
+    act(() => result.current.confirmDraft());
     await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 3, sam: 5 }));
-    expect(vi.mocked(speak).mock.calls.at(-1)?.[1]).toBe("pt-BR");
   });
 });

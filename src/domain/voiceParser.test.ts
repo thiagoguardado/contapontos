@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Player } from "../types";
-import { parseGameVoiceCommand, parsePlayerNames, parseSetupVoiceCommand } from "./voiceParser";
+import { parseGameVoiceCommand, parsePlayerNames } from "./voiceParser";
 
 const players: Player[] = [
   { id: "thiago", name: "Thiago" },
@@ -11,66 +11,51 @@ const players: Player[] = [
 
 describe("parseGameVoiceCommand", () => {
   it("builds an English round and fills omitted players with zero", () => {
-    const command = parseGameVoiceCommand("Thiago zero, Mário seven and Tomás nineteen", players, false, "en");
+    const command = parseGameVoiceCommand("Thiago zero, Mário seven and Tomás nineteen", players, "en");
     expect(command).toMatchObject({ type: "draft-round", scores: { thiago: 0, mario: 7, paula: 0, tomas: 19 } });
     if (command.type === "draft-round") expect(command.omitted.map((player) => player.name)).toEqual(["Paula"]);
   });
 
   it("builds a Portuguese round and fills omitted players with zero", () => {
-    const command = parseGameVoiceCommand("Thiago zero, Mário sete e Tomás dezenove", players, false, "pt-BR");
+    const command = parseGameVoiceCommand("Thiago zero, Mário sete e Tomás dezenove", players, "pt-BR");
     expect(command).toMatchObject({ type: "draft-round", scores: { thiago: 0, mario: 7, paula: 0, tomas: 19 } });
   });
 
   it("associates an accented Portuguese player with a digit score", () => {
-    expect(parseGameVoiceCommand("Mario 5", players, false, "pt-BR")).toMatchObject({
+    expect(parseGameVoiceCommand("Mario 5", players, "pt-BR")).toMatchObject({
       type: "draft-round",
       scores: { mario: 5 },
     });
   });
 
-  it("repairs clear Whisper spelling errors for known player names", () => {
-    expect(parseGameVoiceCommand("Tiago zero, Marimo cinco", players, false, "pt-BR")).toMatchObject({
+  it("repairs clear speech spelling errors for known player names", () => {
+    expect(parseGameVoiceCommand("Tiago zero, Marimo cinco", players, "pt-BR")).toMatchObject({
       type: "draft-round",
       scores: { thiago: 0, mario: 5 },
     });
   });
 
   it("does not guess an unrelated word as a player name", () => {
-    const command = parseGameVoiceCommand("Tchau zero, Marimo cinco", players, false, "pt-BR");
+    const command = parseGameVoiceCommand("Tchau zero, Marimo cinco", players, "pt-BR");
     expect(command).toMatchObject({ type: "draft-round", scores: { thiago: 0, mario: 5 } });
     if (command.type === "draft-round") expect(command.omitted.map((player) => player.id)).toContain("thiago");
   });
 
-  it("corrects an English pending score", () => {
-    expect(parseGameVoiceCommand("Correct Mário to minus twelve", players, true, "en")).toEqual({
-      type: "correct-score", playerId: "mario", score: -12,
+  it("reports a partially understood dictation", () => {
+    expect(parseGameVoiceCommand("Mário", players, "pt-BR")).toMatchObject({
+      type: "unknown",
+      hint: "Não entendi o valor de Mário.",
+    });
+    expect(parseGameVoiceCommand("Mário cinco e Mário seis", players, "pt-BR")).toMatchObject({
+      type: "unknown",
+      hint: "Um jogador foi mencionado mais de uma vez.",
     });
   });
 
-  it("corrects a Portuguese pending score", () => {
-    expect(parseGameVoiceCommand("Corrigir Mário para menos doze", players, true, "pt-BR")).toEqual({
-      type: "correct-score", playerId: "mario", score: -12,
-    });
-  });
-
-  it("repairs a known player name in a Portuguese correction", () => {
-    expect(parseGameVoiceCommand("Corrigir Marimo para doze", players, true, "pt-BR")).toEqual({
-      type: "correct-score", playerId: "mario", score: 12,
-    });
-  });
-
-  it.each([
-    ["who is winning", "read-ranking"],
-    ["undo the last round", "undo-last-round"],
-    ["finish game", "finish-game"],
-    ["approve", "confirm"],
-  ])("understands the English command %s", (speech, type) => {
-    expect(parseGameVoiceCommand(speech, players, false, "en").type).toBe(type);
-  });
-
-  it("reads a numbered round in both languages", () => {
-    expect(parseGameVoiceCommand("repeat round three", players, false, "en")).toEqual({ type: "read-round", roundNumber: 3 });
-    expect(parseGameVoiceCommand("repetir a rodada três", players, false, "pt-BR")).toEqual({ type: "read-round", roundNumber: 3 });
+  it("ignores non-dictation speech instead of mistaking it for commands", () => {
+    expect(parseGameVoiceCommand("ranking", players, "en").type).toBe("unknown");
+    expect(parseGameVoiceCommand("finish game", players, "en").type).toBe("unknown");
+    expect(parseGameVoiceCommand("confirm", players, "en").type).toBe("unknown");
   });
 });
 
@@ -83,10 +68,5 @@ describe("voice player setup", () => {
   it("splits Portuguese names with or without commas", () => {
     expect(parsePlayerNames("Thiago Mário Paula e Tomás", "pt-BR")).toEqual(["Thiago", "Mário", "Paula", "Tomás"]);
     expect(parsePlayerNames("Thiago, Mário, Paula e Tomás", "pt-BR")).toEqual(["Thiago", "Mário", "Paula", "Tomás"]);
-  });
-
-  it("renames a player in both languages", () => {
-    expect(parseSetupVoiceCommand("rename Mario to Mário", true, "en")).toEqual({ type: "rename", from: "Mario", to: "Mário" });
-    expect(parseSetupVoiceCommand("corrigir Mario para Mário", true, "pt-BR")).toEqual({ type: "rename", from: "Mario", to: "Mário" });
   });
 });

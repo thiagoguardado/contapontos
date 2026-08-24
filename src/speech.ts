@@ -9,18 +9,15 @@ import type { Locale } from "./i18n";
  * Fix landed in STP 248 (2026-06-26) but not yet in stable iOS 18/26 — stable still shows:
  *   - 1º `start()` OK (orange dot + live transcript)
  *   - 2º `start()` shows Dynamic Island mic but *no orange dot*, never fires onresult/onerror/onend,
- *     eventually "no-speech"/"aborted". Triggered especially after `speechSynthesis`/<audio> playback
- *     or simply after the audio session deactivates between recognitions.
+ *     eventually "no-speech"/"aborted".
  *
  * Correct architecture (Apple/WebKit + WICG #96 + SO 79991991):
  *   1. Keep AVAudioSession active continuously with a silent Web Audio keeper (oscillator + gain~0)
- *      + a looping silent <audio> element — same as former AudioWorklet pipeline did.
+ *      + a looping silent <audio> element.
  *   2. One-time `getUserMedia({audio:true})` priming on iOS (once, right before first start).
- *   3. Push-to-talk with fresh instance per gesture, serialized, never overlapping.
+ *   3. Tap-to-talk: one fresh recognition instance per tap, serialized, never overlapping.
  *   4. Phantom-session detection (no `onaudiostart` within 1.8s) → abort as "phantom-audio-start".
- *   5. Settle window after TTS (~900ms on iOS) before next start.
- *   6. Auto-retry phantom with escalating delays [0, 350, 1000, 2100] (SO workaround) — only on iOS.
- *   7. `speechSynthesis` path records `lastSpeakEndAt` and cancels any active recognition.
+ *   5. Auto-retry phantom with escalating delays [0, 350, 1000, 2100] (SO workaround) — only on iOS.
  *
  * Without the keeper the session deactivates and the bug reproduces 100% (PWA standalone).
  */
@@ -33,14 +30,11 @@ type ActiveRecognitionSession = {
 };
 
 let activeRecognition: ActiveRecognitionSession | null = null;
-let speakingResolve: (() => void) | null = null;
 
 const RECOGNITION_RELEASE_GRACE_MS = 750;
 const RECOGNITION_ABORT_GRACE_MS = 250;
 const MAX_UTTERANCE_MS = 60_000;
-const SYNTHESIS_RELEASE_GRACE_MS = 150;
 const PHANTOM_AUDIO_START_MS = 1800;
-const SETTLE_AFTER_TTS_MS_IOS = 900;
 
 // ── Health store (compat) ───────────────────────────────────────────────
 export type CapturePhase = "disconnected" | "connecting" | "ready" | "listening" | "interrupted";
@@ -92,12 +86,6 @@ export class SpeechRecognitionFailure extends Error {
     this.detail = detail;
   }
 }
-export class SpeechCaptureFailure extends SpeechRecognitionFailure {
-  constructor(code: string, detail = "") {
-    super(code, detail);
-    this.name = "SpeechCaptureFailure";
-  }
-}
 export function getSpeechErrorCode(error: unknown): string {
   if (error instanceof SpeechRecognitionFailure) return error.code;
   if (error instanceof Error && error.message) return error.message;
@@ -128,21 +116,14 @@ function preferredTranscript(result: SpeechRecognitionResult, preferredPhrases: 
   }
   return bestTranscript;
 }
-export function requiresUserGestureBetweenRecognitions(): boolean { return isIOSDevice(); }
 export function supportsRecognition(): boolean {
   return typeof window !== "undefined" && Boolean(window.SpeechRecognition ?? window.webkitSpeechRecognition);
-}
-export function supportsSynthesis(): boolean {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 export function useMicrophoneHealth(): CaptureHealth {
   return useSyncExternalStore(subscribeHealth, getHealthSnapshot, getHealthSnapshot);
 }
 export function stopAudio(): void {
   activeRecognition?.cancel(new SpeechRecognitionFailure("aborted"));
-  if (supportsSynthesis()) window.speechSynthesis.cancel();
-  speakingResolve?.();
-  speakingResolve = null;
   publishHealth({ phase: "ready", rms: 0, problem: undefined });
 }
 export function finishListening(): void { activeRecognition?.finish(); }
@@ -155,7 +136,6 @@ let audioContext: AudioContext | null = null;
 let keeperGain: GainNode | null = null;
 let keeperOsc: OscillatorNode | null = null;
 let silentAudioEl: HTMLAudioElement | null = null;
-let lastSpeakEndAt = 0;
 let hasPrimedMic = false;
 let hasRequestedPermissions = false;
 
@@ -242,7 +222,7 @@ async function primeMicOnceIfNeeded(): Promise<void> {
 
 /**
  * Try to trigger the iOS permission prompts for microphone + speech recognition
- * as early as "enter New Game page", not only on first mic hold.
+ * as early as "enter New Game page", not only on first mic tap.
  * Must be called from a user gesture (e.g. click "New Game") to actually show the prompt
  * on iOS; if called outside a gesture it will just warm the AudioContext and return.
  * Safe to call multiple times.
@@ -258,7 +238,7 @@ export async function ensureVoicePermissions(): Promise<boolean> {
   // 2) Try to trigger SpeechRecognition permission via a dummy start/abort.
   // On iOS this is what shows the "Allow Speech Recognition" system prompt.
   // If not in a gesture, start() will throw NotAllowedError — we ignore it and
-  // the real prompt will still appear on the next real mic hold.
+  // the real prompt will still appear on the next real mic tap.
   try {
     const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
     if (Recognition) {
@@ -293,7 +273,7 @@ export async function ensureVoicePermissions(): Promise<boolean> {
       hasPrimedMic = true;
     } catch {
       // If called outside gesture, this will reject with NotAllowedError — ignore,
-      // the prompt will appear on the next real mic hold via primeMicOnceIfNeeded().
+      // the prompt will appear on the next real mic tap via primeMicOnceIfNeeded().
     }
   } else {
     hasPrimedMic = true;
@@ -302,37 +282,12 @@ export async function ensureVoicePermissions(): Promise<boolean> {
   return true;
 }
 
-async function waitSettleAfterSpeak(): Promise<void> {
-  if (!isIOSDevice() || lastSpeakEndAt === 0) return;
-  const elapsed = Date.now() - lastSpeakEndAt;
-  if (elapsed < SETTLE_AFTER_TTS_MS_IOS) {
-    await new Promise((r) => setTimeout(r, SETTLE_AFTER_TTS_MS_IOS - elapsed));
-  }
-}
-
-// Synthetic volume (no competing getUserMedia)
-function startSyntheticVolume(onVolume?: (level: number) => void): () => void {
-  if (!onVolume) return () => {};
-  let frame: number | undefined;
-  const tick = () => {
-    const level = 0.25 + Math.abs(Math.sin(Date.now() / 280)) * 0.45 + Math.random() * 0.1;
-    onVolume(Math.min(1, level));
-    frame = window.requestAnimationFrame(tick);
-  };
-  frame = window.requestAnimationFrame(tick);
-  return () => {
-    if (frame !== undefined) window.cancelAnimationFrame(frame);
-    onVolume(0);
-  };
-}
-
 // ── Single attempt (no retry) ───────────────────────────────────────────
 function listenOnceSingle(
   locale: Locale,
   timeoutMs: number,
   preferredPhrases: string[],
   onCaptureStart?: () => void,
-  onVolume?: (level: number) => void,
   onInterimTranscript?: (text: string) => void,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -357,19 +312,16 @@ function listenOnceSingle(
     let phantomTimer: number | undefined;
     let releaseFallback: number | undefined;
     let abortFallback: number | undefined;
-    let stopVolume: (() => void) | undefined;
     let releaseSession: () => void = () => {};
     const released = new Promise<void>((release) => { releaseSession = release; });
     const isIOSGrace = isIOSDevice();
     const releaseGrace = isIOSGrace ? 1300 : RECOGNITION_RELEASE_GRACE_MS;
 
-    const stopSynthetic = () => { stopVolume?.(); onVolume?.(0); };
     const cleanup = () => {
       window.clearTimeout(timeout);
       window.clearTimeout(phantomTimer);
       window.clearTimeout(releaseFallback);
       window.clearTimeout(abortFallback);
-      stopSynthetic();
       recognition.onstart = null;
       recognition.onaudiostart = null;
       recognition.onsoundstart = null;
@@ -400,7 +352,7 @@ function listenOnceSingle(
       if (transcript) succeed();
       else if (lastInterim) {
         // iOS with interimResults=true often yields only interim (no final) when stop() is called
-        // while holding. Use last interim as fallback — user saw it on screen, so it is the intended text.
+        // mid-utterance. Use last interim as fallback — user saw it on screen, so it is the intended text.
         transcript = lastInterim;
         succeed();
       } else fail(terminalError ?? new SpeechRecognitionFailure("no-speech"));
@@ -436,15 +388,11 @@ function listenOnceSingle(
     activeRecognition = { recognition, cancel, finish, released };
     publishHealth({ phase: "connecting", problem: undefined });
     armTimeout(timeoutMs);
-    stopVolume = startSyntheticVolume(onVolume);
 
     // Warm the AVAudioSession while activeRecognition is already set so stopAudio can cancel during warm.
-    // This fixes the "reports an intentional interruption as aborted" test where stopAudio was called
-    // during the warm window and activeRecognition was not yet set, causing phantom instead of aborted.
     void (async () => {
       await ensureAudioSession();
       await primeMicOnceIfNeeded();
-      await waitSettleAfterSpeak();
       if (settled || terminalError) return;
 
       // Phantom detection: iOS shows Dynamic Island mic but never gets orange dot / audiostart (WebKit 317741)
@@ -533,13 +481,12 @@ function listenOnceSingle(
   });
 }
 
-// ── Public API with iOS retry + settle + keeper ─────────────────────────
+// ── Public API with iOS retry ───────────────────────────────────────────
 export async function listenOnce(
   locale: Locale,
   timeoutMs = 10_000,
   preferredPhrases: string[] = [],
   onCaptureStart?: () => void,
-  onVolume?: (level: number) => void,
   onInterimTranscript?: (text: string) => void,
 ): Promise<string> {
   if (activeRecognition) {
@@ -558,11 +505,9 @@ export async function listenOnce(
       publishHealth({ phase: "connecting", problem: undefined });
       await new Promise((r) => setTimeout(r, retryDelays[attempt]));
     }
-    // Session warming/priming now happens inside listenOnceSingle after activeRecognition is set,
-    // so stopAudio/finishListening can cancel even during the warm window (fixes test hang).
 
     try {
-      return await listenOnceSingle(locale, timeoutMs, preferredPhrases, onCaptureStart, onVolume, onInterimTranscript);
+      return await listenOnceSingle(locale, timeoutMs, preferredPhrases, onCaptureStart, onInterimTranscript);
     } catch (error) {
       lastError = error;
       const code = getSpeechErrorCode(error);
@@ -581,42 +526,4 @@ export async function listenOnce(
     }
   }
   throw lastError;
-}
-
-export function speak(text: string, locale: Locale): Promise<void> {
-  return new Promise((resolve) => {
-    if (!supportsSynthesis()) { resolve(); return; }
-    activeRecognition?.cancel(new SpeechRecognitionFailure("aborted", "speech-output"));
-    window.speechSynthesis.cancel();
-    // Keep session warm even while speaking
-    void ensureAudioSession();
-    const utterance = new SpeechSynthesisUtterance(text);
-    const language = speechLocale(locale);
-    utterance.lang = language;
-    utterance.rate = 1.05;
-    const voices = window.speechSynthesis.getVoices();
-    const preferred = voices.find((v) => v.lang.toLocaleLowerCase() === language.toLocaleLowerCase())
-      ?? voices.find((v) => v.lang.toLocaleLowerCase().startsWith(language.slice(0, 2).toLocaleLowerCase()));
-    if (preferred) utterance.voice = preferred;
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      speakingResolve = null;
-      lastSpeakEndAt = Date.now();
-      // Keep keeper alive after TTS — resume if suspended (iOS often suspends after utterance)
-      if (audioContext?.state === "suspended") void audioContext.resume().catch(() => {});
-      if (silentAudioEl?.paused) {
-        try {
-          const p = silentAudioEl.play() as unknown as Promise<void> | void;
-          if (p && typeof (p as Promise<void>).catch === "function") (p as Promise<void>).catch(() => {});
-        } catch {}
-      }
-      window.setTimeout(resolve, SYNTHESIS_RELEASE_GRACE_MS);
-    };
-    speakingResolve = finish;
-    utterance.onend = finish;
-    utterance.onerror = finish;
-    window.speechSynthesis.speak(utterance);
-  });
 }

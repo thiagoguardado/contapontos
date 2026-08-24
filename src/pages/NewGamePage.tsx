@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { normalizeSpeech } from "../domain/numbers";
-import { parseSetupVoiceCommand } from "../domain/voiceParser";
+import { parsePlayerNames } from "../domain/voiceParser";
 import { useI18n, type Messages } from "../i18n";
-import { ensureVoicePermissions, finishListening, getSpeechErrorCode, listenOnce, speak, stopAudio, supportsRecognition, useMicrophoneHealth } from "../speech";
+import { ensureVoicePermissions, finishListening, getSpeechErrorCode, listenOnce, stopAudio, supportsRecognition } from "../speech";
 import { useAppStore } from "../store";
 
 type NameField = { id: string; name: string };
@@ -19,12 +19,10 @@ function validNames(fields: NameField[]): string[] | null {
 
 function setupSpeechError(code: string, messages: Messages): string {
   if (code.includes("not-allowed") || code.includes("service-not-allowed")) return messages.setup.permissionSpeechError(code);
-  if (code === "no-speech") return messages.setup.noSpeechError;
+  if (code === "no-speech" || code === "timed-out") return messages.setup.noSpeechError;
   if (code === "audio-capture") return messages.setup.audioCaptureError;
-  if (code === "pcm-stalled") return messages.voice.pcmStalled;
-  if (code === "microphone-interrupted") return messages.voice.microphoneInterrupted;
+  if (code === "microphone-interrupted") return messages.setup.interruptedSpeechError;
   if (code === "network") return messages.setup.networkSpeechError;
-  if (code === "aborted") return messages.setup.interruptedSpeechError;
   if (code === "language-not-supported") return messages.setup.languageSpeechError;
   return messages.setup.unknownSpeechError(code);
 }
@@ -34,22 +32,16 @@ export default function NewGamePage() {
   const { locale, messages } = useI18n();
   const { createGame } = useAppStore();
   const [fields, setFields] = useState<NameField[]>([newField(), newField()]);
-  const [voiceMessage, setVoiceMessage] = useState(messages.setup.namesHint);
-  const [voiceActive, setVoiceActive] = useState(false);
-  const [volume, setVolume] = useState(0);
+  const [voiceMessage, setVoiceMessage] = useState("");
+  const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
-  const microphone = useMicrophoneHealth();
-  const running = useRef(false);
+  const sessionActive = useRef(false);
   const supported = supportsRecognition();
 
-  useEffect(() => {
-    if (running.current) {
-      running.current = false;
-      stopAudio();
-      setVoiceActive(false);
-    }
-    setVoiceMessage(messages.setup.namesHint);
-  }, [locale, messages]);
+  useEffect(() => () => {
+    sessionActive.current = false;
+    stopAudio();
+  }, []);
 
   useEffect(() => {
     if (supported) void ensureVoicePermissions();
@@ -69,26 +61,35 @@ export default function NewGamePage() {
     commitGame(names);
   };
 
-  const releaseVoiceInput = () => {
-    if (running.current) {
-      setVoiceActive(false);
-      setVoiceMessage(messages.setup.listening);
-      finishListening();
+  const applyVoiceNames = (transcript: string): string[] | null => {
+    const spoken = parsePlayerNames(transcript, locale);
+    if (spoken.length === 0) {
+      setVoiceMessage(messages.setup.sayAllNames);
+      return null;
     }
+    // Incremental registration: dictated names are merged with the fields —
+    // new names are appended, existing ones are kept in place.
+    const current = fields.map((field) => field.name.trim()).filter(Boolean);
+    const seen = new Set(current.map(normalizeSpeech));
+    const merged = [...current];
+    for (const name of spoken) {
+      const key = normalizeSpeech(name);
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(name);
+      }
+    }
+    setVoiceMessage(messages.setup.playersSpeech(merged));
+    return merged;
   };
 
-  const cancelVoiceInput = () => {
-    running.current = false;
-    stopAudio();
-    setVoiceActive(false);
-  };
-
-  const runVoiceSetup = async () => {
-    if (running.current) {
-      running.current = false;
-      stopAudio();
-      setVoiceActive(false);
-      setVoiceMessage(messages.setup.conversationEnded);
+  const toggleVoice = () => {
+    if (sessionActive.current) {
+      if (listening) {
+        setListening(false);
+        setVoiceMessage(messages.voice.phase.parsing);
+        finishListening();
+      }
       return;
     }
     if (!supported) {
@@ -96,90 +97,33 @@ export default function NewGamePage() {
       return;
     }
 
-    running.current = true;
-    setVoiceActive(true);
+    sessionActive.current = true;
+    setListening(true);
     setError("");
-    let currentNames = fields.map((field) => field.name.trim()).filter(Boolean);
-    let capturesThisActivation = 0;
-    let pausedForGesture = false;
-
-    try {
-      while (running.current) {
-        if (capturesThisActivation > 0) {
-          pausedForGesture = true;
-          setVoiceMessage(messages.setup.tapToContinue);
-          break;
-        }
-        setVoiceMessage(messages.setup.startingMicrophone);
-        let transcript: string;
-        try {
-          transcript = await listenOnce(
-            locale,
-            10_000,
-            currentNames,
-            () => setVoiceMessage(messages.setup.listening),
-            setVolume,
-            (partial) => setVoiceMessage(`“${partial}”`),
-          );
-          capturesThisActivation += 1;
-        } catch (voiceError) {
-          throw voiceError;
-        }
-        if (!running.current) break;
+    setVoiceMessage(messages.setup.startingMicrophone);
+    void (async () => {
+      let names: string[] | null = null;
+      try {
+        const transcript = await listenOnce(
+          locale,
+          12_000,
+          [],
+          () => setVoiceMessage(messages.setup.listening),
+          (partial) => setVoiceMessage(`“${partial}”`),
+        );
         setVoiceMessage(`“${transcript}”`);
-        const command = parseSetupVoiceCommand(transcript, currentNames.length > 0, locale);
-
-        if (command.type === "cancel") {
-          await speak(messages.setup.setupCancelled, locale);
-          break;
-        }
-        if (command.type === "confirm") {
-          if (currentNames.length < 2) {
-            await speak(messages.setup.needTwoPlayersSpeech, locale);
-            currentNames = [];
-            continue;
-          }
-          if (new Set(currentNames.map(normalizeSpeech)).size !== currentNames.length) {
-            await speak(messages.setup.duplicateNamesSpeech, locale);
-            continue;
-          }
-          await speak(messages.setup.playersConfirmed, locale);
-          commitGame(currentNames);
-          return;
-        }
-        if (command.type === "repeat") {
-          await speak(currentNames.length ? messages.setup.playersSpeech(currentNames) : messages.setup.noPlayersYet, locale);
-          continue;
-        }
-        if (command.type === "names") currentNames = command.names;
-        if (command.type === "add") currentNames = [...currentNames, command.name];
-        if (command.type === "remove") {
-          const target = normalizeSpeech(command.name);
-          currentNames = currentNames.filter((name) => normalizeSpeech(name) !== target);
-        }
-        if (command.type === "rename") {
-          const target = normalizeSpeech(command.from);
-          currentNames = currentNames.map((name) => normalizeSpeech(name) === target ? command.to : name);
-        }
-        if (command.type === "unknown") {
-          await speak(currentNames.length ? messages.setup.unknownWithNames : messages.setup.sayAllNames, locale);
-          continue;
-        }
-
-        setFields(currentNames.map(newField));
-        pausedForGesture = true;
-        break;
+        names = applyVoiceNames(transcript);
+      } catch (voiceError) {
+        const code = getSpeechErrorCode(voiceError);
+        if (code !== "aborted") setError(setupSpeechError(code, messages));
+        setVoiceMessage("");
+      } finally {
+        sessionActive.current = false;
+        stopAudio();
+        setListening(false);
       }
-    } catch (voiceError) {
-      const code = getSpeechErrorCode(voiceError);
-      if (running.current || code !== "aborted") setError(setupSpeechError(code, messages));
-    } finally {
-      running.current = false;
-      stopAudio();
-      setVolume(0);
-      setVoiceActive(false);
-      setVoiceMessage(pausedForGesture ? messages.setup.tapToContinue : messages.setup.namesHint);
-    }
+      if (names) setFields(names.map(newField));
+    })();
   };
 
   return (
@@ -192,7 +136,7 @@ export default function NewGamePage() {
 
       <section className="setup-hero">
         <p className="eyebrow">{messages.setup.whoIsPlaying}</p>
-        {(voiceActive || voiceMessage !== messages.setup.namesHint) && <p className="setup-voice-feedback" aria-live="polite">{voiceMessage}</p>}
+        {(voiceMessage || error) && <p className="setup-voice-feedback" aria-live="polite">{error || voiceMessage}</p>}
       </section>
 
       <section className="manual-setup" aria-labelledby="players-title">
@@ -224,31 +168,22 @@ export default function NewGamePage() {
 
       <div className="voice-dock setup-voice-dock">
         <div className="voice-dock-panel">
-          {(voiceMessage !== messages.setup.namesHint || voiceActive) && voiceMessage && (
-            <blockquote className="dock-transcript" aria-live="polite">{voiceMessage}</blockquote>
-          )}
-          <button
-            className={`main-mic ${voiceActive ? "active" : ""}`}
-            disabled={supported ? false : true}
-            aria-label={voiceActive ? messages.setup.endConversation : messages.setup.tellPlayers}
-            onPointerDown={(event) => {
-              event.preventDefault();
-              event.currentTarget.setPointerCapture(event.pointerId);
-              if (supported) void runVoiceSetup();
-            }}
-            onPointerUp={(event) => { event.preventDefault(); if (supported) releaseVoiceInput(); }}
-            onPointerCancel={cancelVoiceInput}
-            onLostPointerCapture={releaseVoiceInput}
-            onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && !event.repeat && supported) void runVoiceSetup(); }}
-            onKeyUp={(event) => { if (supported && (event.key === "Enter" || event.key === " ")) releaseVoiceInput(); }}
-          >
-            <strong aria-hidden="true">🎤</strong>
-            <span className="sr-only">{voiceActive ? messages.setup.endConversation : messages.setup.tellPlayers}</span>
-            <span className="mic-volume" aria-hidden="true"><span style={{ transform: `scaleX(${Math.max(volume, microphone.rms)})` }} /></span>
-          </button>
-          <div className="voice-dock-copy">
-            <strong>{voiceActive ? messages.setup.endConversation : messages.setup.tellPlayers}</strong>
-            <small>{supported ? messages.setup.voiceDescription : messages.setup.voiceUnavailable}</small>
+          {voiceMessage && !listening && <blockquote className="dock-transcript" aria-live="polite">{voiceMessage}</blockquote>}
+          <div className="dock-bar">
+            <div className="dock-status">
+              <strong className={listening ? "" : "muted"}>{listening ? voiceMessage || messages.setup.listening : messages.setup.tellPlayers}</strong>
+              <small>{supported ? messages.setup.voiceDescription : messages.setup.voiceUnavailable}</small>
+            </div>
+            <button
+              className={`main-mic ${listening ? "listening" : ""}`}
+              aria-pressed={listening}
+              aria-label={listening ? messages.setup.endConversation : messages.setup.tellPlayers}
+              disabled={!supported}
+              onClick={toggleVoice}
+            >
+              <strong aria-hidden="true">🎤</strong>
+              <span className="sr-only">{listening ? messages.setup.endConversation : messages.setup.tellPlayers}</span>
+            </button>
           </div>
         </div>
       </div>
