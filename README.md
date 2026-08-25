@@ -1,6 +1,8 @@
-# Scoreboard
+# ContaPontos · Tally
 
-A mobile-first, voice-first PWA for keeping score during game night. It has no backend, database, remote AI service, analytics, or persistent audio storage.
+A mobile-first, voice-first PWA for keeping score at the table — board games, card games, and anything you play with friends. No backend, database, remote AI, analytics, or persistent audio storage.
+
+> **PT-BR:** `ContaPontos` · **EN:** `Tally` — o mesmo app, placar por voz para jogos de mesa e baralho.
 
 The app is English-first and currently includes Brazilian Portuguese. On first use it follows the browser language, falls back to English, and remembers a manual language choice across sessions. Voice recognition and commands always follow the selected app language.
 
@@ -83,4 +85,6 @@ Games are stored in `localStorage` under `score-tracker:state:v1`. Language and 
 
 ## Deployment
 
-The workflow at `.github/workflows/pages.yml` tests, builds, and deploys `dist` to GitHub Pages after every push to `main`.
+Live: **https://thiagoguardado.github.io/contapontos/** · futuro: **https://contapontos.app** (via `public/CNAME`).
+
+The workflow at `.github/workflows/pages.yml` tests, builds, and deploys `dist` to GitHub Pages after every push to `main`. Renamed from `score-tracker` → `contapontos` (old URL redirects).

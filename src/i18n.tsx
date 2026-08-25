@@ -9,8 +9,8 @@ export type Messages = typeof englishMessages;
 
 const englishMessages = {
   meta: {
-    title: "Scoreboard",
-    description: "A voice-first score tracker for game night.",
+    title: "Tally",
+    description: "Voice-first scoreboard for tabletop and card games.",
   },
   common: {
     language: "Language",
@@ -32,14 +32,14 @@ const englishMessages = {
     byVoice: "By voice",
   },
   home: {
-    tagline: "Your game-night scoreboard",
+    tagline: "Voice scoreboard for tabletop & card games",
     newGame: "New game",
     newGameSubtitle: "Set up players",
     savedOnDevice: "Saved on this device",
     history: "History",
     firstGame: "Your first game starts here",
     emptyDescription: "Games and every round are saved automatically on this device.",
-    storageError: "Scoreboard could not save on this device. Check browser storage and permissions.",
+    storageError: "Tally could not save on this device. Check browser storage and permissions.",
     inProgress: "In progress",
     finishedNoRounds: "Finished without rounds",
     winner: (name: string, total: number) => `${name} won with ${total}`,
@@ -165,10 +165,10 @@ const englishMessages = {
 };
 
 const portugueseMessages: Messages = {
-  meta: { title: "Placar", description: "Um placar de jogos operado principalmente por voz." },
+  meta: { title: "ContaPontos", description: "Placar por voz para jogos de mesa e baralho." },
   common: { language: "Idioma", theme: "Tema", system: "Sistema", light: "Claro", dark: "Escuro", english: "English", portuguese: "Português", close: "Fechar", back: "Voltar", home: "Início", cancel: "Cancelar", confirm: "Confirmar", add: "Adicionar", edit: "Editar", delete: "Excluir", manual: "Manual", byVoice: "Por voz" },
   home: {
-    tagline: "Seu placar de mesa", newGame: "Novo jogo", newGameSubtitle: "Cadastre os jogadores", savedOnDevice: "Salvo neste aparelho", history: "Histórico",
+    tagline: "Placar por voz para jogos de mesa e baralho", newGame: "Novo jogo", newGameSubtitle: "Cadastre os jogadores", savedOnDevice: "Salvo neste aparelho", history: "Histórico",
     firstGame: "Sua primeira partida começa aqui", emptyDescription: "Os jogos e todas as rodadas ficam salvos automaticamente neste aparelho.",
     storageError: "Não foi possível salvar neste aparelho. Verifique o espaço e as permissões do navegador.", inProgress: "Em andamento", finishedNoRounds: "Finalizado sem rodadas",
     winner: (name, total) => `${name} venceu com ${total}`,
