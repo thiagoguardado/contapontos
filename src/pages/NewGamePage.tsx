@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { HelpButton, HelpModal } from "../components/HelpModal";
 import { normalizeSpeech } from "../domain/numbers";
 import { parsePlayerNames } from "../domain/voiceParser";
+import { useTouchDragReorder } from "../hooks/useTouchDragReorder";
 import { useI18n, type Messages } from "../i18n";
 import { ensureVoicePermissions, finishListening, getSpeechErrorCode, listenOnce, stopAudio, supportsRecognition } from "../speech";
 import { useAppStore } from "../store";
@@ -37,8 +38,11 @@ export default function NewGamePage() {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const [helpOpen, setHelpOpen] = useState(false);
+  const [navScrolled, setNavScrolled] = useState(false);
   const sessionActive = useRef(false);
+  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const supported = supportsRecognition();
+  const filledCount = fields.map((field) => field.name.trim()).filter(Boolean).length;
 
   useEffect(() => () => {
     sessionActive.current = false;
@@ -48,6 +52,13 @@ export default function NewGamePage() {
   useEffect(() => {
     if (supported) void ensureVoicePermissions();
   }, [supported]);
+
+  useEffect(() => {
+    const updateScrollState = () => setNavScrolled(window.scrollY > 4);
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
+  }, []);
 
   const commitGame = (names: string[]) => {
     const id = createGame(names);
@@ -61,6 +72,38 @@ export default function NewGamePage() {
       return;
     }
     commitGame(names);
+  };
+
+  const moveField = useCallback((fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex) return;
+    setFields((prev) => {
+      const copy = [...prev];
+      const [moved] = copy.splice(fromIndex, 1);
+      copy.splice(toIndex, 0, moved);
+      return copy;
+    });
+  }, []);
+
+  const { draggedIndex, dragOverIndex, getHandleProps, getItemProps } = useTouchDragReorder(moveField);
+
+  const handleAddPlayer = () => {
+    const field = newField();
+    setFields((current) => [...current, field]);
+    setTimeout(() => {
+      inputRefs.current[field.id]?.focus();
+      inputRefs.current[field.id]?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  };
+
+  const handleKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (index < fields.length - 1) {
+        inputRefs.current[fields[index + 1].id]?.focus();
+      } else {
+        handleAddPlayer();
+      }
+    }
   };
 
   const applyVoiceNames = (transcript: string): string[] | null => {
@@ -137,24 +180,41 @@ export default function NewGamePage() {
       </header>
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
-      {(voiceMessage || error) && (
-        <section className="setup-hero">
-          <p className="setup-voice-feedback" aria-live="polite">{error || voiceMessage}</p>
-        </section>
-      )}
-
-      <section className="manual-setup" aria-labelledby="players-title">
-        <div className="section-heading compact">
-          <div><h2 id="players-title">{messages.setup.players}</h2></div>
+      <section className="manual-setup" aria-labelledby="players-tab">
+        <div className={`game-nav-row setup-nav-row ${navScrolled ? "scrolled" : ""}`}>
+          <nav className="game-nav single-tab" aria-label={messages.setup.players}>
+            <button id="players-tab" className="active" aria-disabled="true">
+              <span>{messages.setup.players}</span>
+              <span className="tab-count">({filledCount})</span>
+            </button>
+          </nav>
+          <button className="finish-pill" onClick={startManually}>
+            <span className="pill-icon" aria-hidden="true">⏱️</span>
+            {messages.setup.startGame}
+          </button>
         </div>
         <div className="player-fields">
           {fields.map((field, index) => (
-            <div className="player-field" key={field.id}>
+            <div
+              className={`player-field ${draggedIndex === index ? "is-dragging" : ""} ${dragOverIndex === index ? "is-drag-over" : ""}`}
+              key={field.id}
+              {...getItemProps(index)}
+            >
+              <span
+                className="drag-handle"
+                title="Arrastar para reordenar"
+                aria-label="Arrastar para reordenar"
+                {...getHandleProps(index)}
+              >
+                ⠿
+              </span>
               <span className="player-number">{index + 1}</span>
               <input
+                ref={(el) => { inputRefs.current[field.id] = el; }}
                 aria-label={messages.setup.playerNameLabel(index + 1)}
                 placeholder={messages.setup.namePlaceholder}
                 value={field.name}
+                onKeyDown={(event) => handleKeyDown(index, event)}
                 onChange={(event) => {
                   setFields((current) => current.map((item) => item.id === field.id ? { ...item, name: event.target.value } : item));
                   setError("");
@@ -164,9 +224,8 @@ export default function NewGamePage() {
             </div>
           ))}
         </div>
-        <button className="secondary-button" onClick={() => setFields((current) => [...current, newField()])}>{messages.setup.addPlayer}</button>
+        <button className="secondary-button" onClick={handleAddPlayer}>{messages.setup.addPlayer}</button>
         {error && <div className="form-error" role="alert">{error}</div>}
-        <button className="primary-button" onClick={startManually}>{messages.setup.startGame}</button>
       </section>
 
       <div className="voice-dock">

@@ -18,6 +18,7 @@ type StoreValue = {
   renamePlayer: (gameId: string, playerId: PlayerId, name: string) => void;
   addPlayer: (gameId: string, name: string) => void;
   removePlayer: (gameId: string, playerId: PlayerId) => void;
+  reorderPlayers: (gameId: string, playerIds: PlayerId[]) => void;
   finishGame: (gameId: string) => void;
 };
 
@@ -95,6 +96,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ...round, scores };
       }),
     })),
+    reorderPlayers: (gameId, playerIds) => update(gameId, (game) => {
+      const playerMap = new Map(game.players.map((p) => [p.id, p]));
+      const reordered = playerIds.map((id) => playerMap.get(id)).filter((p): p is typeof game.players[0] => Boolean(p));
+      const remaining = game.players.filter((p) => !playerIds.includes(p.id));
+      return {
+        ...game,
+        players: [...reordered, ...remaining],
+      };
+    }),
     finishGame: (gameId) => update(gameId, (game) => ({
       ...game,
       status: "finished",

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { HelpButton, HelpModal } from "../components/HelpModal";
 import { rankingFor, shareText } from "../domain/ranking";
+import { useTouchDragReorder } from "../hooks/useTouchDragReorder";
 import { useVoiceConversation } from "../hooks/useVoiceConversation";
 import { useI18n, type Locale, type Messages } from "../i18n";
 import { useAppStore } from "../store";
@@ -142,24 +143,51 @@ function HistoryPanel({ game, canEdit, updateRound, deleteRound }: {
   );
 }
 
-function PlayersPanel({ game, canEdit, renamePlayer, addPlayer, removePlayer }: {
+function PlayersPanel({ game, canEdit, renamePlayer, addPlayer, removePlayer, reorderPlayers }: {
   game: Game;
   canEdit: boolean;
   renamePlayer: (playerId: PlayerId, name: string) => void;
   addPlayer: (name: string) => void;
   removePlayer: (playerId: PlayerId) => void;
+  reorderPlayers: (playerIds: PlayerId[]) => void;
 }) {
   const { locale, messages } = useI18n();
   const [newName, setNewName] = useState("");
   const [draftNames, setDraftNames] = useState<Record<PlayerId, string>>(() => Object.fromEntries(game.players.map((player) => [player.id, player.name])));
+
   useEffect(() => {
     setDraftNames((current) => Object.fromEntries(game.players.map((player) => [player.id, current[player.id] ?? player.name])));
   }, [game.players]);
+
+  const handleReorder = useCallback((fromIndex: number, toIndex: number) => {
+    if (fromIndex === toIndex) return;
+    const newPlayers = [...game.players];
+    const [moved] = newPlayers.splice(fromIndex, 1);
+    newPlayers.splice(toIndex, 0, moved);
+    reorderPlayers(newPlayers.map((p) => p.id));
+  }, [game.players, reorderPlayers]);
+
+  const { draggedIndex, dragOverIndex, getHandleProps, getItemProps } = useTouchDragReorder(handleReorder);
+
   return (
     <div className="players-panel">
       <div className="manage-player-list">
         {game.players.map((player, index) => (
-          <div className="manage-player" key={player.id}>
+          <div
+            className={`manage-player ${draggedIndex === index ? "is-dragging" : ""} ${dragOverIndex === index ? "is-drag-over" : ""}`}
+            key={player.id}
+            {...(canEdit ? getItemProps(index) : {})}
+          >
+            {canEdit && (
+              <span
+                className="drag-handle"
+                title="Arrastar para reordenar"
+                aria-label="Arrastar para reordenar"
+                {...getHandleProps(index)}
+              >
+                ⠿
+              </span>
+            )}
             <span className="player-number">{index + 1}</span>
             <input
               aria-label={messages.game.playerNameLabel(player.name)}
@@ -201,12 +229,13 @@ export default function GamePage() {
   const { gameId } = useParams();
   const navigate = useNavigate();
   const { locale, messages } = useI18n();
-  const { state, addRound, updateRound, deleteRound, renamePlayer, addPlayer, removePlayer, finishGame } = useAppStore();
+  const { state, addRound, updateRound, deleteRound, renamePlayer, addPlayer, removePlayer, reorderPlayers, finishGame } = useAppStore();
   const game = state.games.find((item) => item.id === gameId);
   const [panel, setPanel] = useState<Panel>("ranking");
   const [editingFinished, setEditingFinished] = useState(false);
   const [toast, setToast] = useState("");
   const [helpOpen, setHelpOpen] = useState(false);
+  const [navScrolled, setNavScrolled] = useState(false);
 
   const onAddRound = useCallback((scores: Record<PlayerId, number>, source: "voice" | "manual" = "voice") => {
     if (game) addRound(game.id, scores, source);
@@ -225,6 +254,13 @@ export default function GamePage() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [panel]);
+
+  useEffect(() => {
+    const updateScrollState = () => setNavScrolled(window.scrollY > 4);
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
+  }, []);
 
   useEffect(() => {
     if (game?.status === "finished") releaseMicrophoneCapture();
@@ -254,7 +290,6 @@ export default function GamePage() {
     window.setTimeout(() => setToast(""), 2500);
   };
 
-  const panelTitle = panel === "ranking" ? messages.game.ranking : panel === "history" ? messages.game.rounds : messages.game.players;
 
   return (
     <main className={`game-page ${game.status === "finished" ? "finished" : ""}`}>
@@ -268,11 +303,7 @@ export default function GamePage() {
       <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <section className="scoreboard-shell">
-        <div className="scoreboard-heading">
-          <div><h1>{panelTitle}</h1></div>
-        </div>
-
-        <div className="game-nav-row">
+        <div className={`game-nav-row ${navScrolled ? "scrolled" : ""}`}>
           <nav className="game-nav" aria-label={messages.game.navigation}>
             <button className={panel === "ranking" ? "active" : ""} onClick={() => setPanel("ranking")}><span>{messages.game.ranking}</span></button>
             <button className={panel === "history" ? "active" : ""} onClick={() => setPanel("history")}><span>{messages.game.rounds}</span></button>
@@ -285,6 +316,7 @@ export default function GamePage() {
                 if (window.confirm(messages.game.finishConfirm)) finishGame(game.id);
               }}
             >
+              <span className="pill-icon" aria-hidden="true">🏁</span>
               {messages.game.finish}
             </button>
           )}
@@ -301,7 +333,7 @@ export default function GamePage() {
         </div>}
 
         {panel === "history" && <HistoryPanel game={game} canEdit={canEdit} updateRound={(roundId, scores) => updateRound(game.id, roundId, scores)} deleteRound={(roundId) => deleteRound(game.id, roundId)} />}
-        {panel === "players" && <PlayersPanel game={game} canEdit={canEdit} renamePlayer={(playerId, name) => renamePlayer(game.id, playerId, name)} addPlayer={(name) => addPlayer(game.id, name)} removePlayer={(playerId) => removePlayer(game.id, playerId)} />}
+        {panel === "players" && <PlayersPanel game={game} canEdit={canEdit} renamePlayer={(playerId, name) => renamePlayer(game.id, playerId, name)} addPlayer={(name) => addPlayer(game.id, name)} removePlayer={(playerId) => removePlayer(game.id, playerId)} reorderPlayers={(playerIds) => reorderPlayers(game.id, playerIds)} />}
 
         {game.status === "finished" && panel === "ranking" && <div className="result-actions">
           <button className="primary-button" onClick={() => void share()}>{messages.game.shareResult}</button>

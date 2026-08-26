@@ -50,7 +50,13 @@ export default function HomePage() {
       {!storageHealthy && <div className="alert" role="alert">{messages.home.storageError}</div>}
 
       <button className="new-game-card" onClick={() => navigate("/games/new")}>
-        <span aria-hidden="true" className="new-game-icon">🎲</span>
+        <div className="new-game-icons" aria-hidden="true">
+          <span className="game-emoji emoji-edge emoji-puzzle">🧩</span>
+          <span className="game-emoji emoji-card">🃏</span>
+          <span className="game-emoji emoji-dice">🎲</span>
+          <span className="game-emoji emoji-target">🎯</span>
+          <span className="game-emoji emoji-edge emoji-trophy">🏆</span>
+        </div>
         <strong>{messages.home.newGame}</strong>
       </button>
 
