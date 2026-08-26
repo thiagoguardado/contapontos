@@ -68,6 +68,17 @@ Cada push para main executa os testes, gera o build e publica dist no GitHub Pag
 
 - GitHub Pages: https://thiagoguardado.github.io/contapontos/
 
+## Apoie o projeto
+
+Se o ContaPontos foi útil:
+
+- [Compre um café via Buy Me a Coffee](https://buymeacoffee.com/thiagoguardado)
+- Apoie via Pix usando a chave aleatória:
+
+~~~text
+c3786650-c84e-4fda-979f-bed9843ec978
+~~~
+
 ## Licença
 
 Nenhuma licença open source foi definida ainda. Adicione uma antes de conceder direitos de reutilização.
