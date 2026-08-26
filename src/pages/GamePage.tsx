@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { HelpButton, HelpModal } from "../components/HelpModal";
 import { rankingFor, shareText } from "../domain/ranking";
 import { useVoiceConversation } from "../hooks/useVoiceConversation";
 import { useI18n, type Locale, type Messages } from "../i18n";
@@ -107,7 +108,7 @@ function HistoryPanel({ game, canEdit, updateRound, deleteRound }: {
   const { messages } = useI18n();
   const [editing, setEditing] = useState<Round | null>(null);
   if (game.rounds.length === 0) {
-    return <div className="panel-empty"><h3>{messages.game.noRounds}</h3><p>{messages.game.noRoundsDescription}</p></div>;
+    return <div className="panel-empty"><h3>{messages.game.noRounds}</h3></div>;
   }
   return (
     <div className="round-list">
@@ -156,7 +157,6 @@ function PlayersPanel({ game, canEdit, renamePlayer, addPlayer, removePlayer }: 
   }, [game.players]);
   return (
     <div className="players-panel">
-      <p className="panel-note">{messages.game.playersNote}</p>
       <div className="manage-player-list">
         {game.players.map((player, index) => (
           <div className="manage-player" key={player.id}>
@@ -207,6 +207,7 @@ export default function GamePage() {
   const [manualOpen, setManualOpen] = useState(false);
   const [editingFinished, setEditingFinished] = useState(false);
   const [toast, setToast] = useState("");
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const onAddRound = useCallback((scores: Record<PlayerId, number>) => {
     if (game) addRound(game.id, scores, "voice");
@@ -261,22 +262,34 @@ export default function GamePage() {
       <header className="game-topbar">
         <button className="text-action" onClick={() => navigate("/")}>{messages.common.home}</button>
         <div className="game-title"><small>{game.status === "active" ? messages.game.active : messages.game.finalResult}</small><strong>{formatGameDate(game.startedAt, locale)}</strong></div>
-        <div className="game-topbar-actions" aria-hidden="true" />
+        <div className="game-topbar-actions">
+          <HelpButton onClick={() => setHelpOpen(true)} />
+        </div>
       </header>
+      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       <section className="scoreboard-shell">
         <div className="scoreboard-heading">
-          <div><p className="eyebrow">{messages.game.roundCount(game.rounds.length)}</p><h1>{panelTitle}</h1></div>
+          <div><h1>{panelTitle}</h1></div>
         </div>
 
-        <nav className="game-nav" aria-label={messages.game.navigation}>
-          <button className={panel === "ranking" ? "active" : ""} onClick={() => setPanel("ranking")}><span>{messages.game.ranking}</span></button>
-          <button className={panel === "history" ? "active" : ""} onClick={() => setPanel("history")}><span>{messages.game.rounds}</span></button>
-          <button className={panel === "players" ? "active" : ""} onClick={() => setPanel("players")}><span>{messages.game.players}</span></button>
-          {game.status === "active" && <button className="finish-nav" onClick={() => {
-            if (window.confirm(messages.game.finishConfirm)) finishGame(game.id);
-          }}><span>{messages.game.finish}</span></button>}
-        </nav>
+        <div className="game-nav-row">
+          <nav className="game-nav" aria-label={messages.game.navigation}>
+            <button className={panel === "ranking" ? "active" : ""} onClick={() => setPanel("ranking")}><span>{messages.game.ranking}</span></button>
+            <button className={panel === "history" ? "active" : ""} onClick={() => setPanel("history")}><span>{messages.game.rounds}</span></button>
+            <button className={panel === "players" ? "active" : ""} onClick={() => setPanel("players")}><span>{messages.game.players}</span></button>
+          </nav>
+          {game.status === "active" && (
+            <button
+              className="finish-pill"
+              onClick={() => {
+                if (window.confirm(messages.game.finishConfirm)) finishGame(game.id);
+              }}
+            >
+              {messages.game.finish}
+            </button>
+          )}
+        </div>
 
         {panel === "ranking" && <div className="ranking-list" aria-label={messages.game.currentRanking}>
           {ranking.map(({ player, total, position }, index) => (
@@ -353,7 +366,13 @@ export default function GamePage() {
           <div className="dock-bar">
             <div className="dock-status">
               <strong className={voice.status.phase === "error" ? "error" : ""}>{voice.status.message || phaseLabel(voice.status.phase, messages)}</strong>
-              {!voice.supported && <small>{messages.game.voiceUnavailable}</small>}
+              <small>
+                {!voice.supported
+                  ? messages.game.voiceUnavailable
+                  : voice.status.phase === "idle" && !draft
+                    ? messages.voice.idleExample
+                    : ""}
+              </small>
             </div>
             {!draft && <button className="dock-action manual" onClick={() => setManualOpen(true)}>{messages.game.type}</button>}
             <button

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { HelpButton, HelpModal } from "../components/HelpModal";
 import { LanguageSelect } from "../components/LanguageSelect";
 import { ThemeSelect } from "../components/ThemeSelect";
 import { rankingFor } from "../domain/ranking";
@@ -22,6 +23,7 @@ export default function HomePage() {
   const { state, deleteGame, storageHealthy } = useAppStore();
   const games = [...state.games].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const [pixCopied, setPixCopied] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     releaseMicrophoneCapture();
@@ -34,35 +36,34 @@ export default function HomePage() {
   return (
     <main className="page home-page">
       <header className="home-header">
-        <div>
+        <div className="home-title-row">
           <h1>{messages.meta.title}</h1>
+          <HelpButton onClick={() => setHelpOpen(true)} />
         </div>
         <div className="preference-selects">
           <LanguageSelect />
           <ThemeSelect />
         </div>
       </header>
+      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
       {!storageHealthy && <div className="alert" role="alert">{messages.home.storageError}</div>}
 
       <button className="new-game-card" onClick={() => navigate("/games/new")}>
-        <span><strong>🎲 {messages.home.newGame}</strong><small>{messages.home.newGameSubtitle}</small></span>
+        <span><strong>🎲 {messages.home.newGame}</strong></span>
         <span className="text-arrow" aria-hidden="true">→</span>
       </button>
 
       <section className="history-section" aria-labelledby="history-title">
         <div className="section-heading">
           <div>
-            <p className="eyebrow">{messages.home.savedOnDevice}</p>
             <h2 id="history-title">📚 {messages.home.history}</h2>
           </div>
-          {games.length > 0 && <span className="count-badge">{games.length}</span>}
         </div>
 
         {games.length === 0 ? (
           <div className="empty-state">
             <h3>{messages.home.firstGame}</h3>
-            <p>{messages.home.emptyDescription}</p>
           </div>
         ) : (
           <div className="game-list">

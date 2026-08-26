@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { HelpButton, HelpModal } from "../components/HelpModal";
 import { normalizeSpeech } from "../domain/numbers";
 import { parsePlayerNames } from "../domain/voiceParser";
 import { useI18n, type Messages } from "../i18n";
@@ -35,6 +36,7 @@ export default function NewGamePage() {
   const [voiceMessage, setVoiceMessage] = useState("");
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
+  const [helpOpen, setHelpOpen] = useState(false);
   const sessionActive = useRef(false);
   const supported = supportsRecognition();
 
@@ -131,18 +133,19 @@ export default function NewGamePage() {
       <header className="topbar">
         <button className="text-action" onClick={() => navigate("/")}>{messages.common.home}</button>
         <span>{messages.setup.newGame}</span>
-        <span aria-hidden="true" />
+        <HelpButton onClick={() => setHelpOpen(true)} />
       </header>
+      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
 
-      <section className="setup-hero">
-        <p className="eyebrow">{messages.setup.whoIsPlaying}</p>
-        {(voiceMessage || error) && <p className="setup-voice-feedback" aria-live="polite">{error || voiceMessage}</p>}
-      </section>
+      {(voiceMessage || error) && (
+        <section className="setup-hero">
+          <p className="setup-voice-feedback" aria-live="polite">{error || voiceMessage}</p>
+        </section>
+      )}
 
       <section className="manual-setup" aria-labelledby="players-title">
         <div className="section-heading compact">
-          <div><p className="eyebrow">{messages.setup.manualReview}</p><h2 id="players-title">{messages.setup.players}</h2></div>
-          <span className="count-badge">{fields.filter((field) => field.name.trim()).length}</span>
+          <div><h2 id="players-title">{messages.setup.players}</h2></div>
         </div>
         <div className="player-fields">
           {fields.map((field, index) => (
@@ -161,18 +164,18 @@ export default function NewGamePage() {
             </div>
           ))}
         </div>
-        <button className="text-button" onClick={() => setFields((current) => [...current, newField()])}>{messages.setup.addPlayer}</button>
+        <button className="secondary-button" onClick={() => setFields((current) => [...current, newField()])}>{messages.setup.addPlayer}</button>
         {error && <div className="form-error" role="alert">{error}</div>}
         <button className="primary-button" onClick={startManually}>{messages.setup.startGame}</button>
       </section>
 
-      <div className="voice-dock setup-voice-dock">
+      <div className="voice-dock">
         <div className="voice-dock-panel">
           {voiceMessage && !listening && <blockquote className="dock-transcript" aria-live="polite">{voiceMessage}</blockquote>}
           <div className="dock-bar">
             <div className="dock-status">
               <strong className={listening ? "" : "muted"}>{listening ? voiceMessage || messages.setup.listening : messages.setup.tellPlayers}</strong>
-              <small>{supported ? messages.setup.voiceDescription : messages.setup.voiceUnavailable}</small>
+              <small>{!supported ? messages.setup.voiceUnavailable : listening ? "" : messages.setup.tellPlayersExample}</small>
             </div>
             <button
               className={`main-mic ${listening ? "listening" : ""}`}
@@ -187,8 +190,6 @@ export default function NewGamePage() {
           </div>
         </div>
       </div>
-
-      {!supported && <div className="voice-unavailable">{messages.setup.voiceUnavailable}</div>}
     </main>
   );
 }

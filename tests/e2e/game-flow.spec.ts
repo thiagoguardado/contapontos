@@ -11,12 +11,12 @@ test("creates, scores, persists, and finishes a game", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Home" })).toBeVisible();
   await expect(page.getByLabel("Language")).toHaveCount(0);
   await expect(page.getByLabel("Theme")).toHaveCount(0);
-  const setupMic = page.locator(".setup-voice-dock .main-mic");
+  const setupMic = page.locator(".voice-dock .main-mic");
   // Native SpeechRecognition has no model download phase — mic is ready immediately.
   await expect(setupMic).toBeVisible();
-  await expect(setupMic).toHaveAccessibleName(/Tap to say players|Toque para dizer/i);
-  // Dock is sticky at the end of the page flow so the Start button can be scrolled above it
-  await expect(page.locator(".setup-voice-dock")).toHaveCSS("position", "sticky");
+  await expect(setupMic).toHaveAccessibleName(/Tap and speak|Toque e fale/i);
+  // Dock is fixed at viewport bottom so Start button is never hidden
+  await expect(page.locator(".voice-dock").first()).toHaveCSS("position", "fixed");
   await page.getByLabel("Player 1 name").fill("Thiago");
   await page.getByLabel("Player 2 name").fill("Mario");
   // Start button must be reachable by scrolling past the sticky dock
@@ -24,8 +24,8 @@ test("creates, scores, persists, and finishes a game", async ({ page }) => {
   await page.getByRole("button", { name: "Start game" }).click();
 
   await expect(page.getByRole("heading", { name: "Ranking" })).toBeVisible();
-  await expect(page.getByText(/say names and scores|fale nome e pontos/i)).toBeVisible();
-  await expect(page.locator(".voice-dock")).toHaveCSS("position", "sticky");
+  await expect(page.getByText(/Tap and speak|Toque e fale/i)).toBeVisible();
+  await expect(page.locator(".voice-dock")).toHaveCSS("position", "fixed");
   await expect(page.getByLabel("Language")).toHaveCount(0);
   await expect(page.getByLabel("Theme")).toHaveCount(0);
   await page.getByRole("button", { name: "Type" }).click();
