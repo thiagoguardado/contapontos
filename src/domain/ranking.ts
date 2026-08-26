@@ -34,10 +34,22 @@ export function rankingText(game: Game, locale: Locale = "en", rounds: Round[] =
     .join(messages.voice.scoreListSeparator)}`;
 }
 
+const MEDAL: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
+
 export function shareText(game: Game, locale: Locale = "en"): string {
   const messages = getMessages(locale);
-  const lines = rankingFor(game, game.rounds, locale).map(({ player, position, total }) =>
-    `${position}. ${player.name} — ${total} ${Math.abs(total) === 1 ? messages.voice.point : messages.voice.points}`,
-  );
-  return [messages.share.heading, "", ...lines, "", messages.share.roundsPlayed(game.rounds.length)].join("\n");
+  const lines = rankingFor(game, game.rounds, locale).map(({ player, position, total }) => {
+    const medal = MEDAL[position] ?? "  ";
+    const pointWord = Math.abs(total) === 1 ? messages.voice.point : messages.voice.points;
+    return `${medal} ${position}. ${player.name} — ${total} ${pointWord}`;
+  });
+  return [
+    messages.share.heading,
+    "",
+    ...lines,
+    "",
+    messages.share.roundsPlayed(game.rounds.length),
+    "",
+    messages.share.callToAction,
+  ].join("\n");
 }

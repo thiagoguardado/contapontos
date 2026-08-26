@@ -176,8 +176,9 @@ const englishMessages = {
   },
   share: {
     title: "Game result",
-    heading: "Game result",
-    roundsPlayed: (count: number) => `${count} ${count === 1 ? "round played" : "rounds played"}`,
+    heading: "🏆 Game Result",
+    roundsPlayed: (count: number) => `🎲 ${count} ${count === 1 ? "round played" : "rounds played"}`,
+    callToAction: "Use ContaPontos → thiagoguardado.github.io/contapontos",
   },
 };
 
@@ -250,7 +251,7 @@ const portugueseMessages: Messages = {
     noPlayers: "Ainda não há jogadores.", ranking: "Ranking", point: "ponto", points: "pontos",
   },
   help: { title: "Como funciona", intro: "", s1Title: "1. Novo jogo", s1Text: "Toque em Novo jogo → adicione 2+ jogadores. Diga os nomes no 🎤 ou digite.", s2Title: "2. Lançar pontos", s2Text: "Toque 🎤 uma vez → diga “Mário 10, Ana 7”. Não segure — ele para sozinho. Toque de novo para completar quem faltou. Confira no rascunho e Confirme.", s2Fallback: "Sem voz? Use Digitar.", s3Title: "3. Acompanhar", s3Text: "Ranking atualiza na hora. Edite rodadas e jogadores em suas abas. Finalizar trava o resultado e libera Compartilhar.", storage: "Tudo fica neste aparelho (sem nuvem, sem login). Limpar dados do site apaga o histórico.", close: "Entendi" },
-  share: { title: "Resultado da partida", heading: "Resultado da partida", roundsPlayed: (count) => `${count} ${count === 1 ? "rodada jogada" : "rodadas jogadas"}` },
+  share: { title: "Resultado da Partida", heading: "🏆 Resultado da Partida", roundsPlayed: (count) => `🎲 ${count} ${count === 1 ? "rodada jogada" : "rodadas jogadas"}`, callToAction: "Use ContaPontos → thiagoguardado.github.io/contapontos" },
 };
 
 const MESSAGE_SETS: Record<Locale, Messages> = { en: englishMessages, "pt-BR": portugueseMessages };
