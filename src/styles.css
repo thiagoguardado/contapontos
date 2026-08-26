@@ -335,6 +335,22 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
   background: var(--background);
 }
 .scoreboard-shell > * { width: min(100%, 680px); margin-right: auto; margin-left: auto; }
+.scoreboard-shell > .game-nav-row {
+  width: calc(100% + max(20px, env(safe-area-inset-left)) + max(20px, env(safe-area-inset-right)));
+  margin-right: calc(-1 * max(20px, env(safe-area-inset-right)));
+  margin-left: calc(-1 * max(20px, env(safe-area-inset-left)));
+  padding-right: max(20px, env(safe-area-inset-right));
+  padding-left: max(20px, env(safe-area-inset-left));
+}
+/* Inner wrapper constrains nav content to the same 680px column */
+.scoreboard-shell > .game-nav-row > .nav-row-inner {
+  width: min(100%, 680px);
+  margin-right: auto;
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
 .scoreboard-heading { display: flex; align-items: flex-end; justify-content: space-between; margin: 4px 0 8px; }
 .scoreboard-heading h1 { margin: 0; font-size: clamp(2rem, 8vw, 2.8rem); font-weight: 850; line-height: 1; }
 
@@ -352,7 +368,7 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
 .leader .rank-score { font-size: clamp(2.1rem, 8vw, 2.8rem); }
 .leader-emoji { margin-right: 5px; font-size: 0.9rem; }
 
-.game-nav-row { position: sticky; top: calc(48px + env(safe-area-inset-top)); z-index: 25; background: color-mix(in srgb, var(--background) 95%, transparent); backdrop-filter: blur(12px); padding: 20px 0 10px; margin: 0 0 20px 0; display: flex; gap: 10px; align-items: center; transition: box-shadow 200ms ease; }
+.game-nav-row { position: sticky; top: calc(48px + env(safe-area-inset-top)); z-index: 25; background: color-mix(in srgb, var(--background) 95%, transparent); backdrop-filter: blur(12px); padding: 30px 0 10px; margin: 0 0 20px 0; display: flex; gap: 10px; align-items: center; transition: box-shadow 200ms ease; }
 .game-nav-row::after {
   content: "";
   position: absolute;
@@ -368,7 +384,6 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
 .game-nav-row.scrolled::after {
   opacity: 0.9;
 }
-.scoreboard-shell > .game-nav-row,
 .manual-setup > .game-nav-row {
   width: calc(100% + max(20px, env(safe-area-inset-left)) + max(20px, env(safe-area-inset-right)));
   margin-right: calc(-1 * max(20px, env(safe-area-inset-right)));
@@ -376,6 +391,9 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
   padding-right: max(20px, env(safe-area-inset-right));
   padding-left: max(20px, env(safe-area-inset-left));
 }
+/* In GamePage the nav row sits inside scoreboard-shell which already has lateral padding.
+   Sticky + margin:auto collapses to the left, so we override width/margin to fill
+   the container naturally while respecting the content column width. */
 .game-nav { flex: 1 1 auto; display: grid; min-height: 44px; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; border: 0; border-radius: var(--radius-pill); color: var(--muted); background: var(--soft); }
 .game-nav button { min-width: 0; min-height: var(--btn-height-tab); border: 0; border-radius: var(--radius-pill); color: inherit; background: transparent; font-size: 0.70rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .game-nav button.active {
@@ -756,7 +774,7 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
 
 @media (min-width: 760px) {
   .page { padding-top: 56px; }
-  .setup-page { padding-top: calc(96px + env(safe-area-inset-top)); }
+  .setup-page { padding-top: calc(48px + env(safe-area-inset-top)); }
   .sheet { align-self: center; border: 0; border-radius: var(--radius-large); box-shadow: var(--floating-shadow); }
 }
 

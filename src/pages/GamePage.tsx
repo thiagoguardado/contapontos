@@ -304,6 +304,7 @@ export default function GamePage() {
 
       <section className="scoreboard-shell">
         <div className={`game-nav-row ${navScrolled ? "scrolled" : ""}`}>
+          <div className="nav-row-inner">
           <nav className="game-nav" aria-label={messages.game.navigation}>
             <button className={panel === "ranking" ? "active" : ""} onClick={() => setPanel("ranking")}><span>{messages.game.ranking}</span></button>
             <button className={panel === "history" ? "active" : ""} onClick={() => setPanel("history")}><span>{messages.game.rounds}</span></button>
@@ -320,6 +321,7 @@ export default function GamePage() {
               {messages.game.finish}
             </button>
           )}
+          </div>
         </div>
 
         {panel === "ranking" && <div className="ranking-list" aria-label={messages.game.currentRanking}>
