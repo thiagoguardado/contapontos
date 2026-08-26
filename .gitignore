@@ -9,10 +9,18 @@ lerna-debug.log*
 
 node_modules
 dist
+coverage
 playwright-report
 test-results
+playwright-failure-details
 dist-ssr
 *.local
+
+# Local environment files
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
 
 # Editor directories and files
 .vscode/*

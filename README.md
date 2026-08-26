@@ -1,90 +1,89 @@
-# ContaPontos · Tally
+# ContaPontos
 
-A mobile-first, voice-first PWA for keeping score at the table — board games, card games, and anything you play with friends. No backend, database, remote AI, analytics, or persistent audio storage.
+[![Build and deploy](https://github.com/thiagoguardado/contapontos/actions/workflows/pages.yml/badge.svg)](https://github.com/thiagoguardado/contapontos/actions/workflows/pages.yml)
 
-> **PT-BR:** `ContaPontos` · **EN:** `Tally` — o mesmo app, placar por voz para jogos de mesa e baralho.
+## Sobre / About
 
-The app is English-first and currently includes Brazilian Portuguese. On first use it follows the browser language, falls back to English, and remembers a manual language choice across sessions. Voice recognition and commands always follow the selected app language.
+**PT-BR:** ContaPontos é uma PWA mobile-first para marcar pontos em jogos de mesa, cartas e partidas entre amigos. O app funciona sem backend próprio, banco de dados, analytics ou armazenamento persistente de áudio.
 
-## Features
+**EN:** ContaPontos is a mobile-first PWA for keeping score in board games, card games, and matches with friends. It has no custom backend, database, analytics, or persistent audio storage.
+
+O idioma é escolhido automaticamente pelo navegador e pode ser alterado manualmente entre português do Brasil e inglês. / The app follows the browser language on first use and supports a persistent manual choice between Brazilian Portuguese and English.
+
+## Recursos / Features
+
+**PT-BR**
+
+- cadastro e revisão de jogadores por toque e voz;
+- lançamento de rodadas em várias etapas, com rascunho editável;
+- edição manual, ranking com empates, desfazer e encerramento;
+- histórico de várias partidas salvo no dispositivo;
+- compartilhamento do resultado com fallback para clipboard;
+- PWA instalável, acesso offline e temas claro, escuro e sistema.
+
+**EN**
 
 - add and review players with tap-to-talk voice input;
-- dictate a round in parts — each tap merges the newly mentioned scores into the pending draft;
-- edit the pending draft by voice, by typing, or with ± steppers before confirming;
-- complete manual entry and editing as a fallback — confirm, cancel, ranking, undo, and finish are all buttons;
+- dictate a round in multiple turns with an editable draft;
+- manual editing, tied rankings, undo, and finish controls;
 - multiple games stored on the device;
-- rankings recalculated from rounds, including shared positions for ties;
-- native result sharing with clipboard fallback;
-- on-device speech recognition via the platform Web Speech API (no model download, no transcription API calls);
-- tap-to-talk with live interim transcript; every turn ends on its own — no button holding required;
-- installable PWA with offline access to the manual app and saved data;
-- monochrome, text-only interface with no decorative images or in-app icons.
-- system, light, and dark themes with a persistent manual preference.
+- result sharing with a clipboard fallback;
+- installable PWA, offline access, and light, dark, and system themes.
 
-No persistent action is applied until it is confirmed. Short voice turns exist only in memory while they are recognized and are never persisted or uploaded. All feedback is visual — the app does not use text-to-speech narration.
+## Ditado de voz / Voice dictation
 
-## Development
+**PT-BR:** A voz é usada para ditar nomes e pontuações. Todas as ações persistentes exigem confirmação manual. Exemplos: Alex dez, Sam sete ou, em partes, Alex dez e depois Sam sete.
 
-Requires Node.js 22 or newer.
+**EN:** Voice is used to dictate names and scores. Every persistent action requires manual confirmation. Examples: Alex ten, Sam seven, or in separate turns Alex ten followed by Sam seven.
 
-```bash
-npm install
+O reconhecimento usa a API de voz do navegador; a disponibilidade e o comportamento dependem do navegador e do sistema operacional. / Recognition uses the browser’s speech API; availability and behavior depend on the browser and operating system. Technical implementation notes are in [docs/voice-recognition.md](docs/voice-recognition.md).
+
+## Dados e privacidade / Data and privacy
+
+**PT-BR:** As partidas ficam no localStorage do navegador, sob a chave score-tracker:state:v1. Preferências de idioma e tema ficam separadas. O app não envia nem persiste áudio por conta própria; o processamento do reconhecimento pode depender do provedor integrado ao navegador. Limpar os dados do site apaga partidas e preferências.
+
+**EN:** Games are stored in the browser’s localStorage under score-tracker:state:v1; language and theme preferences use separate keys. The app does not upload or persist audio itself, but speech processing may depend on the provider integrated into the browser. Clearing site data removes games and preferences.
+
+## Desenvolvimento / Development
+
+Requer Node.js 22 ou mais recente. / Requires Node.js 22 or newer.
+
+~~~bash
+npm ci
 npm run dev
-```
+~~~
 
-Validation:
+Validação local / Local validation:
 
-```bash
+~~~bash
 npm test
 npm run build
+npx playwright install chromium
 npm run test:e2e
-```
+~~~
 
-## Voice dictation
+O script de CI em [.github/workflows/pages.yml](.github/workflows/pages.yml) executa os mesmos testes antes de publicar. / The CI workflow runs the same checks before deploying.
 
-Voice is used only to dictate names and scores — every other action (confirm, cancel, ranking, undo, finish, corrections) is manual: buttons, editable fields, and the round history.
+## Estrutura / Project structure
 
-English examples:
+~~~text
+src/                    application code, pages, domain logic, and unit tests
+tests/e2e/              Playwright end-to-end tests
+public/                 PWA and favicon assets
+assets/                 source artwork
+scripts/                asset validation and conversion scripts
+docs/                   implementation notes
+.github/workflows/      GitHub Pages CI/CD
+~~~
 
-- `Alex ten, Sam seven` — full round
-- `Alex ten` — partial dictation; tap the mic again and say `Sam seven`
+O arquivo assets/icon-source.png é a fonte dos ícones. Para regenerá-los no Windows, use scripts/check-source.ps1 e scripts/convert-source.ps1. / The source artwork is converted into the tracked PWA and favicon assets by those PowerShell scripts.
 
-Portuguese examples:
+## Publicação / Deployment
 
-- `Alex dez, Sam sete`
-- `Alex dez` — ditado parcial; toque no microfone e diga `Sam sete`
+O push para main executa testes, build e publicação do conteúdo de dist no GitHub Pages. / Pushing to main runs tests, builds the app, and deploys dist to GitHub Pages.
 
-After each tap the recognized scores appear as an editable draft (type or use the ± steppers), and confirming is always a button press.
+- GitHub Pages: https://thiagoguardado.github.io/contapontos/
 
-## Voice recognition (native — iOS PWA hardened)
+## Licença / License
 
-The app uses the platform `SpeechRecognition` / `webkitSpeechRecognition` directly — no `AudioWorklet`, `MediaRecorder`, Transformers.js, Whisper model, speech synthesis, or transcription API. The previous offline Whisper path was removed for speed/quality, but the iPhone failure (“1st tap works with orange dot, 2nd tap shows Dynamic Island mic but no orange dot and `no-speech`/`aborted`”) persists on stable iOS because of **WebKit bug 317741** (“Speech recognition microphone source should keep its audio session active while capturing”, fixed in STP 248 2026-06-26, not yet in stable iOS 18/26).
-
-Architecture that correctly works around the bug (verified against WICG/web-speech-api#96 and SO 79991991):
-
-- **Persistent AVAudioSession keeper** — a silent `AudioContext` (`OscillatorNode` → `GainNode(0.0001)` → `destination`) plus a looping silent `<audio>` (`data:audio/wav` 44 bytes, `volume=0.001`, `playsinline`) started on the first user gesture and resumed on `visibilitychange`. This is the same keeper the former `AudioWorklet` pipeline used; without it the session deactivates between turns and the 2nd `start()` becomes a phantom session (mic icon but no orange dot).
-- **One-time `getUserMedia({audio:true})` priming on iOS only** — right before the first `start()`, await `getUserMedia` then immediately `track.stop()` (120 ms). Only once; doing it on every retry adds churn. On non-iOS/jsdom it is skipped so `npm test` stays green.
-- **Tap-to-talk with one fresh `SpeechRecognition` per tap, never reused** — a tap (user gesture) warms the keeper and calls `recognition.start()` inside the same gesture chain. The turn ends by itself when the user stops talking, or when they tap the mic again; `interimResults=true` streams partial text while listening.
-- **Phantom-session detection** — if `onaudiostart` never fires within 1.8 s after `onstart`, the session is the bug’s phantom (Dynamic Island mic without orange dot); it is aborted as `phantom-audio-start` and retried. Without this the app would hang 10 s until `timed-out`.
-- **Full teardown with grace timers** — `stop()`/`abort()` + `750 ms` + `250 ms` fallback so the next `start()` never collides with a still-releasing session.
-- **Escalating auto-retry (iOS only)** — phantom or `network` failures are retried up to 4 times with delays `[0, 350, 1000, 2100] ms` (SO 79991991). Permission/user-cancel errors (`not-allowed`, `aborted`) are never retried. Real `no-speech` (with `onaudiostart`) is surfaced as `noVoice` instead of retried.
-- **One utterance per tap** — each tap yields exactly one transcript, which is parsed on its own; scores dictated across several taps are merged into the same pending draft.
-
-The selected app language (`en-US` / `pt-BR`) is passed as `recognition.lang`. Player names are supplied as `maxAlternatives=5` hints (`preferredPhrases`) and re-ranked locally (`preferredTranscript()` in `src/speech.ts`) for better name/number accuracy.
-
-The required device flow is:
-
-1. tap the voice button (a user gesture);
-2. say scores or a command while interim text appears; the turn ends on its own;
-3. review the editable draft — type, use the ± steppers, or tap the mic again to dictate the remaining players;
-4. press `Confirm` (or say `confirm`) to save the round and see the updated ranking.
-
-## Data
-
-Games are stored in `localStorage` under `score-tracker:state:v1`. Language and theme preferences are stored separately under `score-tracker:locale` and `score-tracker:theme`. Data is not synchronized between devices or separate browser storage contexts. Clearing site data removes the game history and preferences.
-
-## Deployment
-
-Live: **https://thiagoguardado.github.io/contapontos/** · futuro: **https://contapontos.app** (via `public/CNAME`).
-
-The workflow at `.github/workflows/pages.yml` tests, builds, and deploys `dist` to GitHub Pages after every push to `main`. Renamed from `score-tracker` → `contapontos` (old URL redirects).
+Nenhuma licença open source foi definida ainda. / No open-source license has been defined yet. Add one before granting reuse rights.

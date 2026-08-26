@@ -9,7 +9,7 @@ export type Messages = typeof englishMessages;
 
 const englishMessages = {
   meta: {
-    title: "Tally",
+    title: "ContaPontos",
     description: "Voice-first scoreboard for tabletop and card games.",
   },
   common: {
@@ -41,7 +41,7 @@ const englishMessages = {
     history: "History",
     firstGame: "Your games will be saved here",
     emptyDescription: "",
-    storageError: "Tally could not save on this device. Check browser storage and permissions.",
+    storageError: "ContaPontos could not save on this device. Check browser storage and permissions.",
     inProgress: "In progress",
     finishedNoRounds: "Finished without rounds",
     winner: (name: string, total: number) => `${name} won with ${total}`,

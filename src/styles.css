@@ -472,3 +472,10 @@ html[data-theme="dark"] .main-mic.listening { animation-name: mic-pulse-dark; }
 .voice-dock { bottom: 20px; }
 .dock-bar::before { right: -39px; }
 .main-mic { margin-right: -29px; }
+/* Continue the bottom dock's occluding surface to the viewport edge. */
+.voice-dock::after { content: ""; position: absolute; top: 100%; right: 0; left: 0; height: calc(20px + env(safe-area-inset-bottom)); background: var(--background); pointer-events: none; }
+/* Keep bar masks above scrolling content but below the overflowing mic lobe. */
+.topbar, .game-topbar, .voice-dock { box-shadow: none; }
+.voice-dock { isolation: isolate; }
+.voice-dock::after { z-index: 0; }
+.voice-dock-panel { z-index: 1; }

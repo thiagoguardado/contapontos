@@ -57,7 +57,7 @@ export default function HomePage() {
       <section className="history-section" aria-labelledby="history-title">
         <div className="section-heading">
           <div>
-            <h2 id="history-title">📚 {messages.home.history}</h2>
+            <h2 id="history-title">📜 {messages.home.history}</h2>
           </div>
         </div>
 
