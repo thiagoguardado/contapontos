@@ -30,6 +30,12 @@ const PORTUGUESE_HUNDREDS: Record<string, number> = {
   oitocentos: 800, oitocentas: 800, novecentos: 900, novecentas: 900,
 };
 
+const PT_IGNORE_TOKENS = new Set(["com", "e", "eh", "de", "para", "fica", "foi", "ponto", "pontos"]);
+const PT_NEGATIVE_TOKENS = ["menos", "negativo"];
+
+const EN_IGNORE_TOKENS = new Set(["with", "and", "is", "at", "to", "point", "points"]);
+const EN_NEGATIVE_TOKENS = ["minus", "negative"];
+
 export function normalizeSpeech(value: string): string {
   return value
     .normalize("NFD")
@@ -40,21 +46,27 @@ export function normalizeSpeech(value: string): string {
     .trim();
 }
 
-function digitNumber(normalized: string): number | null {
-  const digit = normalized.match(/(?:^|\s)(-?\d+)(?:\s|$)/);
-  if (!digit) return null;
-  const parsed = Number(digit[1]);
-  return Number.isSafeInteger(parsed) ? parsed : null;
+function digitNumber(normalized: string, negativeWords: string[]): number | null {
+  const digitMatch = normalized.match(/(?:^|\s)(-?\d+)(?:\s|$)/);
+  if (!digitMatch) return null;
+  const parsed = Number(digitMatch[1]);
+  if (!Number.isSafeInteger(parsed)) return null;
+
+  const matchIndex = digitMatch.index ?? normalized.indexOf(digitMatch[1]);
+  const beforeDigit = normalized.slice(0, matchIndex).trim();
+  const tokensBefore = beforeDigit.split(" ").filter(Boolean);
+  const hasNegative = tokensBefore.some((token) => negativeWords.includes(token)) || digitMatch[1].startsWith("-");
+  return hasNegative ? -Math.abs(parsed) : parsed;
 }
 
 export function parsePortugueseNumber(value: string): number | null {
   const normalized = normalizeSpeech(value);
-  const digit = digitNumber(normalized);
+  const digit = digitNumber(normalized, PT_NEGATIVE_TOKENS);
   if (digit !== null) return digit;
 
-  const tokens = normalized.split(" ").filter((token) => token !== "e" && token !== "pontos" && token !== "ponto");
-  const negative = tokens[0] === "menos" || tokens[0] === "negativo";
-  const numberTokens = negative ? tokens.slice(1) : tokens;
+  const tokens = normalized.split(" ").filter((token) => !PT_IGNORE_TOKENS.has(token));
+  const negative = tokens.some((token) => PT_NEGATIVE_TOKENS.includes(token));
+  const numberTokens = tokens.filter((token) => !PT_NEGATIVE_TOKENS.includes(token));
   let total = 0;
   let group = 0;
   let found = false;
@@ -85,12 +97,12 @@ export function parsePortugueseNumber(value: string): number | null {
 
 export function parseEnglishNumber(value: string): number | null {
   const normalized = normalizeSpeech(value);
-  const digit = digitNumber(normalized);
+  const digit = digitNumber(normalized, EN_NEGATIVE_TOKENS);
   if (digit !== null) return digit;
 
-  const tokens = normalized.split(" ").filter((token) => token !== "and" && token !== "points" && token !== "point");
-  const negative = tokens[0] === "minus" || tokens[0] === "negative";
-  const numberTokens = negative ? tokens.slice(1) : tokens;
+  const tokens = normalized.split(" ").filter((token) => !EN_IGNORE_TOKENS.has(token));
+  const negative = tokens.some((token) => EN_NEGATIVE_TOKENS.includes(token));
+  const numberTokens = tokens.filter((token) => !EN_NEGATIVE_TOKENS.includes(token));
   let total = 0;
   let group = 0;
   let found = false;

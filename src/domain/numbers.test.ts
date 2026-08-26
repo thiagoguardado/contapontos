@@ -5,6 +5,9 @@ describe("localized number parsing", () => {
   it.each([
     ["zero", 0],
     ["minus twelve", -12],
+    ["minus 5", -5],
+    ["with minus 5", -5],
+    ["with minus five", -5],
     ["one hundred and twenty three points", 123],
     ["two thousand forty", 2040],
     ["-19", -19],
@@ -15,6 +18,10 @@ describe("localized number parsing", () => {
   it.each([
     ["zero", 0],
     ["menos doze", -12],
+    ["menos 5", -5],
+    ["com menos 5", -5],
+    ["com menos cinco", -5],
+    ["negativo 10", -10],
     ["cento e vinte e três pontos", 123],
     ["dois mil e quarenta", 2040],
     ["-19", -19],

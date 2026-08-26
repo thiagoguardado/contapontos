@@ -28,6 +28,14 @@ describe("parseGameVoiceCommand", () => {
     });
   });
 
+  it("handles negative scores with words and digits in Portuguese", () => {
+    const command = parseGameVoiceCommand("Tiago com 10 Paula menos 5 e Mario sete", players, "pt-BR");
+    expect(command).toMatchObject({
+      type: "draft-round",
+      scores: { thiago: 10, paula: -5, mario: 7, tomas: 0 },
+    });
+  });
+
   it("repairs clear speech spelling errors for known player names", () => {
     expect(parseGameVoiceCommand("Tiago zero, Marimo cinco", players, "pt-BR")).toMatchObject({
       type: "draft-round",
