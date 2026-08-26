@@ -23,7 +23,7 @@ test("creates, scores, persists, and finishes a game", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
   await page.getByRole("button", { name: "Start game" }).click();
 
-  await expect(page.getByRole("heading", { name: "Ranking" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ranking" })).toHaveClass(/active/);
   await expect(page.getByText(/Tap and speak|Toque e fale/i)).toBeVisible();
   await expect(page.locator(".voice-dock")).toHaveCSS("position", "fixed");
   await expect(page.getByLabel("Language")).toHaveCount(0);

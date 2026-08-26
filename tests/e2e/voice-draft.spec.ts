@@ -42,7 +42,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("Player 1 name").fill("Alex");
   await page.getByLabel("Player 2 name").fill("Bia");
   await page.getByRole("button", { name: "Start game" }).click();
-  await expect(page.getByRole("heading", { name: "Ranking" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ranking" })).toHaveClass(/active/);
 });
 
 async function dictate(page: Page, transcript: string) {
@@ -73,7 +73,7 @@ test("registers players by voice in setup, incrementally", async ({ page }) => {
   await expect(page.getByLabel("Player 1 name")).toHaveValue("Mario");
 
   await page.getByRole("button", { name: "Start game" }).click();
-  await expect(page.getByRole("heading", { name: "Ranking" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ranking" })).toHaveClass(/active/);
   await expect(page.getByText("Tomas")).toBeVisible();
 });
 
