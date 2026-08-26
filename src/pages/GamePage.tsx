@@ -313,7 +313,7 @@ export default function GamePage() {
             <button
               className="finish-pill"
               onClick={() => {
-                if (window.confirm(messages.game.finishConfirm)) finishGame(game.id);
+            if (window.confirm(messages.game.finishConfirm)) { finishGame(game.id); setPanel("ranking"); }
               }}
             >
               <span className="pill-icon" aria-hidden="true">🏁</span>
