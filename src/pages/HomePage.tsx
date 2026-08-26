@@ -50,8 +50,8 @@ export default function HomePage() {
       {!storageHealthy && <div className="alert" role="alert">{messages.home.storageError}</div>}
 
       <button className="new-game-card" onClick={() => navigate("/games/new")}>
-        <span><strong>🎲 {messages.home.newGame}</strong></span>
-        <span className="text-arrow" aria-hidden="true">→</span>
+        <span aria-hidden="true" className="new-game-icon">🎲</span>
+        <strong>{messages.home.newGame}</strong>
       </button>
 
       <section className="history-section" aria-labelledby="history-title">
@@ -81,7 +81,6 @@ export default function HomePage() {
                         {game.status === "active" ? messages.home.inProgress : leader ? messages.home.winner(leader.player.name, leader.total) : messages.home.finishedNoRounds}
                       </span>
                     </span>
-                    <span className="text-arrow" aria-hidden="true">→</span>
                   </button>
                   <button className="text-action danger-subtle" aria-label={messages.home.deleteGameLabel(date)} onClick={() => removeGame(game.id)}>{messages.common.delete}</button>
                 </article>
@@ -92,30 +91,33 @@ export default function HomePage() {
       </section>
 
       <footer className="app-footer" aria-label="footer">
-        <span>
-          {locale === "pt-BR" ? "Feito com ♡ por " : "Crafted with ♡ by "}
-          <a href="https://thiagoguardado.com.br/" target="_blank" rel="noopener noreferrer">
-            @thiagoguardado
+        <div className="app-footer-line">
+          <span>
+            {locale === "pt-BR" ? "Feito com ♡ por " : "Crafted with ♡ by "}
+            <a href="https://thiagoguardado.com.br/" target="_blank" rel="noopener noreferrer">
+              @thiagoguardado
+            </a>
+          </span>
+        </div>
+        <div className="app-footer-line">
+          <a href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer">
+            ☕ {messages.footer.donate}
           </a>
-        </span>
-        <span aria-hidden="true">·</span>
-        <a href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer">
-          ☕ {messages.footer.donate}
-        </a>
-        <span aria-hidden="true">·</span>
-        <button
-          className="link"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText("c3786650-c84e-4fda-979f-bed9843ec978");
-              setPixCopied(true);
-              setTimeout(() => setPixCopied(false), 2000);
-            } catch {}
-          }}
-          title="c3786650-c84e-4fda-979f-bed9843ec978"
-        >
-          {pixCopied ? "✓ Pix copiado" : `♦ ${messages.footer.pix}`}
-        </button>
+          <span aria-hidden="true">·</span>
+          <button
+            className="link"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText("c3786650-c84e-4fda-979f-bed9843ec978");
+                setPixCopied(true);
+                setTimeout(() => setPixCopied(false), 2000);
+              } catch {}
+            }}
+            title="c3786650-c84e-4fda-979f-bed9843ec978"
+          >
+            {pixCopied ? "✓ Pix copiado" : `♦ ${messages.footer.pix}`}
+          </button>
+        </div>
       </footer>
     </main>
   );

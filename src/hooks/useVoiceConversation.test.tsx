@@ -44,7 +44,7 @@ describe("useVoiceConversation", () => {
     expect(onAddRound).not.toHaveBeenCalled();
 
     act(() => result.current.confirmDraft());
-    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 0, sam: 7 }));
+    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 0, sam: 7 }, "voice"));
     expect(result.current.draftScores).toBeUndefined();
   });
 
@@ -60,7 +60,7 @@ describe("useVoiceConversation", () => {
     await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 }));
 
     act(() => result.current.confirmDraft());
-    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 3, sam: 5 }));
+    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 3, sam: 5 }, "voice"));
   });
 
   it("does not save before confirmation and can cancel the draft", async () => {
@@ -86,7 +86,7 @@ describe("useVoiceConversation", () => {
     act(() => result.current.updateDraftScore("sam", "-1"));
     expect(result.current.draftScores).toEqual({ alex: 5, sam: -1 });
     act(() => result.current.confirmDraft());
-    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 5, sam: -1 }));
+    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 5, sam: -1 }, "voice"));
   });
 
   it("uses one recognition turn per tap", async () => {
@@ -122,6 +122,6 @@ describe("useVoiceConversation", () => {
     act(() => result.current.toggle());
     await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 }));
     act(() => result.current.confirmDraft());
-    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 3, sam: 5 }));
+    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 3, sam: 5 }, "voice"));
   });
 });

@@ -163,7 +163,7 @@ const englishMessages = {
   },
   help: {
     title: "How it works",
-    intro: "Voice scoreboard for tabletop & card games.",
+    intro: "",
     s1Title: "1. New game",
     s1Text: "Tap New game → add 2+ players. Say names on 🎤 or type.",
     s2Title: "2. Score",
@@ -249,7 +249,7 @@ const portugueseMessages: Messages = {
     duplicatePlayer: "Um jogador foi mencionado mais de uma vez.", missingScore: (name) => `Não entendi o valor de ${name}.`,
     noPlayers: "Ainda não há jogadores.", ranking: "Ranking", point: "ponto", points: "pontos",
   },
-  help: { title: "Como funciona", intro: "Placar por voz para jogos de mesa e baralho.", s1Title: "1. Novo jogo", s1Text: "Toque em Novo jogo → adicione 2+ jogadores. Diga os nomes no 🎤 ou digite.", s2Title: "2. Lançar pontos", s2Text: "Toque 🎤 uma vez → diga “Mário 10, Ana 7”. Não segure — ele para sozinho. Toque de novo para completar quem faltou. Confira no rascunho e Confirme.", s2Fallback: "Sem voz? Use Digitar.", s3Title: "3. Acompanhar", s3Text: "Ranking atualiza na hora. Edite rodadas e jogadores em suas abas. Finalizar trava o resultado e libera Compartilhar.", storage: "Tudo fica neste aparelho (sem nuvem, sem login). Limpar dados do site apaga o histórico.", close: "Entendi" },
+  help: { title: "Como funciona", intro: "", s1Title: "1. Novo jogo", s1Text: "Toque em Novo jogo → adicione 2+ jogadores. Diga os nomes no 🎤 ou digite.", s2Title: "2. Lançar pontos", s2Text: "Toque 🎤 uma vez → diga “Mário 10, Ana 7”. Não segure — ele para sozinho. Toque de novo para completar quem faltou. Confira no rascunho e Confirme.", s2Fallback: "Sem voz? Use Digitar.", s3Title: "3. Acompanhar", s3Text: "Ranking atualiza na hora. Edite rodadas e jogadores em suas abas. Finalizar trava o resultado e libera Compartilhar.", storage: "Tudo fica neste aparelho (sem nuvem, sem login). Limpar dados do site apaga o histórico.", close: "Entendi" },
   share: { title: "Resultado da partida", heading: "Resultado da partida", roundsPlayed: (count) => `${count} ${count === 1 ? "rodada jogada" : "rodadas jogadas"}` },
 };
 

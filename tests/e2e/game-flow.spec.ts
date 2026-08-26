@@ -29,12 +29,11 @@ test("creates, scores, persists, and finishes a game", async ({ page }) => {
   await expect(page.getByLabel("Language")).toHaveCount(0);
   await expect(page.getByLabel("Theme")).toHaveCount(0);
   await page.getByRole("button", { name: "Type" }).click();
-  await page.getByLabel("Thiago", { exact: true }).fill("10");
-  await expect(page.getByLabel("Mario", { exact: true })).toHaveAttribute("inputmode", "numeric");
-  await page.getByLabel("Mario", { exact: true }).fill("7");
-  await page.getByRole("button", { name: "Toggle sign for Mario's score" }).click({ force: true });
-  await expect(page.getByLabel("Mario", { exact: true })).toHaveValue("-7"); // wait for re-render to settle
-  await page.getByRole("button", { name: "Confirm round" }).click({ force: true });
+  await page.getByLabel("Thiago score").fill("10");
+  await expect(page.getByLabel("Mario score")).toHaveAttribute("inputmode", "numeric");
+  await page.getByLabel("Mario score").fill("-7");
+  await expect(page.getByLabel("Mario score")).toHaveValue("-7"); // wait for re-render to settle
+  await page.getByRole("button", { name: "Confirm", exact: true }).click({ force: true });
 
   await expect(page.getByText("10", { exact: true })).toBeVisible();
   await expect(page.getByText("-7", { exact: true })).toBeVisible();
@@ -56,9 +55,9 @@ test("edits and deletes rounds from history", async ({ page }) => {
   await page.getByLabel("Player 2 name").fill("Bia");
   await page.getByRole("button", { name: "Start game" }).click();
   await page.getByRole("button", { name: "Type" }).click();
-  await page.getByLabel("Ana", { exact: true }).fill("4");
-  await page.getByLabel("Bia", { exact: true }).fill("6");
-  await page.getByRole("button", { name: "Confirm round" }).click({ force: true });
+  await page.getByLabel("Ana score").fill("4");
+  await page.getByLabel("Bia score").fill("6");
+  await page.getByRole("button", { name: "Confirm", exact: true }).click({ force: true });
 
   await page.getByRole("button", { name: "Rounds" }).click();
   await page.getByRole("button", { name: "Edit round 1" }).click();

@@ -204,13 +204,12 @@ export default function GamePage() {
   const { state, addRound, updateRound, deleteRound, renamePlayer, addPlayer, removePlayer, finishGame } = useAppStore();
   const game = state.games.find((item) => item.id === gameId);
   const [panel, setPanel] = useState<Panel>("ranking");
-  const [manualOpen, setManualOpen] = useState(false);
   const [editingFinished, setEditingFinished] = useState(false);
   const [toast, setToast] = useState("");
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const onAddRound = useCallback((scores: Record<PlayerId, number>) => {
-    if (game) addRound(game.id, scores, "voice");
+  const onAddRound = useCallback((scores: Record<PlayerId, number>, source: "voice" | "manual" = "voice") => {
+    if (game) addRound(game.id, scores, source);
   }, [addRound, game]);
 
   const emptyGame: Game = { id: "", startedAt: "", status: "active", players: [], rounds: [] };
@@ -374,7 +373,7 @@ export default function GamePage() {
                     : ""}
               </small>
             </div>
-            {!draft && <button className="dock-action manual" onClick={() => setManualOpen(true)}>{messages.game.type}</button>}
+            {!draft && <button className="dock-action manual" onClick={() => voice.openManualDraft()}>{messages.game.type}</button>}
             <button
               className={`main-mic ${voice.listening ? "listening" : ""}`}
               aria-pressed={voice.listening}
@@ -389,7 +388,6 @@ export default function GamePage() {
         </div>
       </div>}
 
-      {manualOpen && <ScoreForm game={game} title={messages.game.addRound} onClose={() => setManualOpen(false)} onSave={(scores) => { addRound(game.id, scores, "manual"); setManualOpen(false); }} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </main>
   );

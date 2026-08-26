@@ -31,7 +31,6 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
           <h2 id="help-title">{messages.help.title}</h2>
           <button className="text-action" onClick={onClose} ref={closeRef}>{messages.common.close}</button>
         </div>
-        <p className="help-intro">{messages.help.intro}</p>
         <ol className="help-steps">
           <li>
             <strong>{messages.help.s1Title}</strong>

@@ -7,7 +7,7 @@ import type { Game, PlayerId, VoicePhase, VoiceStatus } from "../types";
 type Options = {
   game: Game;
   locale: Locale;
-  onAddRound: (scores: Record<PlayerId, number>) => void;
+  onAddRound: (scores: Record<PlayerId, number>, source: "voice" | "manual") => void;
 };
 
 /**
@@ -27,6 +27,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
 
   const sessionActive = useRef(false);
   const draftRef = useRef<Record<PlayerId, number> | undefined>(undefined);
+  const draftSourceRef = useRef<"voice" | "manual">("voice");
   const mentionedNamesRef = useRef<Set<string>>(new Set());
   const statusRef = useRef(status);
   statusRef.current = status;
@@ -60,6 +61,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
 
   const clearDraft = () => {
     draftRef.current = undefined;
+    draftSourceRef.current = "voice";
     mentionedNamesRef.current = new Set();
     setDraftScores(undefined);
   };
@@ -103,6 +105,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
       for (const player of mentioned) next[player.id] = command.scores[player.id];
       for (const player of game.players) next[player.id] ??= 0;
       syncDraft(next);
+      draftSourceRef.current = "voice";
       markMentioned(mentioned.map((player) => player.name));
       const note = unmentionedNote();
       setPhase("idle", note || messagesRef.current.voice.roundReady);
@@ -110,6 +113,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     }
 
     syncDraft({ ...command.scores });
+    draftSourceRef.current = "voice";
     markMentioned(game.players.filter((player) => !command.omitted.some((omitted) => omitted.id === player.id)).map((player) => player.name));
     const note = unmentionedNote();
     setPhase("idle", note || messagesRef.current.voice.roundReady);
@@ -171,9 +175,10 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   const confirmDraft = useCallback(() => {
     const scores = draftRef.current;
     if (!scores) return;
+    const source = draftSourceRef.current;
     clearDraft();
     setPhase("idle", messagesRef.current.voice.roundSaved, "");
-    onAddRound(scores);
+    onAddRound(scores, source);
   }, [onAddRound]);
 
   const updateDraftScore = useCallback((playerId: PlayerId, raw: string) => {
@@ -201,6 +206,15 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     setPhase("idle", messagesRef.current.voice.roundReady);
   }, [game.players]);
 
+  const openManualDraft = useCallback(() => {
+    if (draftRef.current) return;
+    const initial: Record<PlayerId, number> = Object.fromEntries(game.players.map((player) => [player.id, 0]));
+    syncDraft(initial);
+    draftSourceRef.current = "manual";
+    mentionedNamesRef.current = new Set();
+    setPhase("idle", messagesRef.current.voice.roundReady);
+  }, [game.players]);
+
   const listening = status.phase === "starting" || status.phase === "listening";
   const busy = listening || status.phase === "parsing";
 
@@ -216,6 +230,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     confirmDraft,
     updateDraftScore,
     nudgeDraftScore,
+    openManualDraft,
   };
 }
 
