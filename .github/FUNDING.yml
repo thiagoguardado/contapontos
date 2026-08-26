@@ -1,4 +1,5 @@
-# GitHub displays these options in the repository's Sponsor button.
+# These are supported funding model platforms
+
+github: [thiagoguardado]
 buy_me_a_coffee: thiagoguardado
-custom:
-  - https://github.com/thiagoguardado/contapontos/blob/main/docs/pix.md
+custom: ['https://github.com/thiagoguardado/contapontos#apoie-o-projeto']

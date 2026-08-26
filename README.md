@@ -72,6 +72,7 @@ Cada push para main executa os testes, gera o build e publica dist no GitHub Pag
 
 Se o ContaPontos foi útil:
 
+- [Patrocine no GitHub Sponsors](https://github.com/sponsors/thiagoguardado)
 - [Compre um café via Buy Me a Coffee](https://buymeacoffee.com/thiagoguardado)
 - Apoie via Pix usando a chave aleatória:
 
@@ -81,4 +82,4 @@ c3786650-c84e-4fda-979f-bed9843ec978
 
 ## Licença
 
-Nenhuma licença open source foi definida ainda. Adicione uma antes de conceder direitos de reutilização.
+Distribuído sob a licença MIT. Consulte o arquivo [LICENSE](LICENSE) para obter mais informações.

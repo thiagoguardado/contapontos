@@ -72,6 +72,7 @@ Pushing to main runs tests, builds the app, and deploys dist to GitHub Pages.
 
 If ContaPontos was useful:
 
+- [Sponsor on GitHub Sponsors](https://github.com/sponsors/thiagoguardado)
 - [Buy me a coffee](https://buymeacoffee.com/thiagoguardado)
 - Support via Pix using the random key:
 
@@ -81,5 +82,5 @@ c3786650-c84e-4fda-979f-bed9843ec978
 
 ## License
 
-No open-source license has been defined yet. Add one before granting reuse rights.
+Distributed under the MIT License. See [LICENSE](LICENSE) for more information.
 
