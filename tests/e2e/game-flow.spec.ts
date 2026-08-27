@@ -106,3 +106,18 @@ test("keeps settings on Home and returns there from game flows", async ({ page }
   await expect(page.getByLabel("Language")).toBeVisible();
   await expect(page.getByLabel("Theme")).toBeVisible();
 });
+
+test("keeps manual score editing from triggering mobile zoom", async ({ page }) => {
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    "content",
+    /maximum-scale=1\.0.*user-scalable=no/,
+  );
+  await expect(page.locator("html")).toHaveCSS("touch-action", "manipulation");
+
+  await page.getByRole("button", { name: /new game/i }).click();
+  await page.getByLabel("Player 1 name").fill("Ana");
+  await page.getByLabel("Player 2 name").fill("Bia");
+  await page.getByRole("button", { name: "Start game" }).click();
+  await page.getByRole("button", { name: "Type" }).click();
+  await expect(page.getByLabel("Ana score")).toHaveCSS("font-size", "16px");
+});
