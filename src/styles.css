@@ -781,11 +781,9 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
 @media (max-width: 600px) {
   .home-header { flex-wrap: wrap; }
   .home-header .preference-selects { width: 100%; margin-top: 4px; margin-left: 0; }
-  .topbar { grid-template-columns: auto 1fr auto; }
 }
 
 @media (max-width: 430px) {
-  .game-topbar { grid-template-columns: auto 1fr auto; }
   .game-topbar-actions { justify-self: end; }
   .ranking-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
   .ranking-row.leader { grid-template-columns: 50px minmax(0, 1fr) auto; padding: 14px; }
