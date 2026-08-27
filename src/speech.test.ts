@@ -81,6 +81,25 @@ describe("native speech — iOS-hardened", () => {
     expect(getUserMedia).not.toHaveBeenCalled();
   });
 
+  it("requests microphone permission once without starting a dummy recognition", async () => {
+    const getUserMedia = vi.fn().mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia } });
+    let recognitionStarts = 0;
+    class PermissionRecognition extends FakeRecognition {
+      start() { recognitionStarts += 1; }
+    }
+    window.SpeechRecognition = PermissionRecognition as unknown as SpeechRecognitionConstructor;
+
+    vi.resetModules();
+    const { ensureVoicePermissions } = await import("./speech");
+    const first = ensureVoicePermissions();
+    const second = ensureVoicePermissions();
+    expect(second).toBe(first);
+    await expect(first).resolves.toBe(true);
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    expect(recognitionStarts).toBe(0);
+  });
+
   it("uses tap-to-talk: finishListening triggers stop and resolves", async () => {
     class HoldRecognition extends FakeRecognition {
       start() {

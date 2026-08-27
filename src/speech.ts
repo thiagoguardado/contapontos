@@ -137,7 +137,8 @@ let keeperGain: GainNode | null = null;
 let keeperOsc: OscillatorNode | null = null;
 let silentAudioEl: HTMLAudioElement | null = null;
 let hasPrimedMic = false;
-let hasRequestedPermissions = false;
+let permissionRequest: Promise<boolean> | null = null;
+let microphoneRequest: Promise<boolean> | null = null;
 
 async function ensureAudioSession(): Promise<void> {
   if (typeof window === "undefined") return;
@@ -204,82 +205,57 @@ if (typeof document !== "undefined" && !(document as unknown as { __speechKeeper
   });
 }
 
+function requestMicrophoneAccess(): Promise<boolean> {
+  if (hasPrimedMic) return Promise.resolve(true);
+  if (microphoneRequest) return microphoneRequest;
+  if (!navigator.mediaDevices?.getUserMedia) {
+    hasPrimedMic = true;
+    return Promise.resolve(false);
+  }
+  microphoneRequest = (async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      hasPrimedMic = true;
+      return true;
+    } catch {
+      // A request outside a user gesture can fail; allow the real mic tap to retry.
+      return false;
+    } finally {
+      if (!hasPrimedMic) microphoneRequest = null;
+    }
+  })();
+  return microphoneRequest;
+}
+
 async function primeMicOnceIfNeeded(): Promise<void> {
   if (hasPrimedMic) return;
   // Only prime on iOS — avoids getUserMedia churn on desktop/jsdom and keeps
   // the "does not require getUserMedia" test green on non-iOS.
   if (!isIOSDevice()) { hasPrimedMic = true; return; }
-  if (!navigator.mediaDevices?.getUserMedia) { hasPrimedMic = true; return; }
-  hasPrimedMic = true; // set early to avoid concurrent double prime
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } as MediaTrackConstraints,
-    });
-    await new Promise((r) => setTimeout(r, 120));
-    stream.getTracks().forEach((t) => t.stop());
-  } catch {}
+  await requestMicrophoneAccess();
 }
 
 /**
- * Try to trigger the iOS permission prompts for microphone + speech recognition
- * as early as "enter New Game page", not only on first mic tap.
- * Must be called from a user gesture (e.g. click "New Game") to actually show the prompt
- * on iOS; if called outside a gesture it will just warm the AudioContext and return.
- * Safe to call multiple times.
+ * Request microphone access before the first recognition session.
+ * Must be called from a user gesture (e.g. click "New Match") to show the prompt
+ * on iOS. Calls made outside a gesture are harmless; the first mic tap can retry.
+ * Concurrent calls share one request so navigation effects cannot duplicate it.
  */
-export async function ensureVoicePermissions(): Promise<boolean> {
-  if (hasRequestedPermissions) return true;
-  if (!supportsRecognition()) return false;
-  hasRequestedPermissions = true;
+export function ensureVoicePermissions(): Promise<boolean> {
+  if (permissionRequest) return permissionRequest;
+  if (!supportsRecognition()) return Promise.resolve(false);
+  // Keep concurrent route/effect calls on the same request. Calling both the
+  // SpeechRecognition priming start and getUserMedia causes two native prompts
+  // on iOS, while the real recognition session can use the granted mic access.
+  permissionRequest = (async () => {
+    await requestMicrophoneAccess();
 
-  // 1) Warm the audio session first (silent keeper) — keeps AVAudioSession warm
-  try { await ensureAudioSession(); } catch {}
-
-  // 2) Try to trigger SpeechRecognition permission via a dummy start/abort.
-  // On iOS this is what shows the "Allow Speech Recognition" system prompt.
-  // If not in a gesture, start() will throw NotAllowedError — we ignore it and
-  // the real prompt will still appear on the next real mic tap.
-  try {
-    const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-    if (Recognition) {
-      const r = new Recognition();
-      r.lang = "en-US";
-      r.continuous = false;
-      r.interimResults = false;
-      r.maxAlternatives = 1;
-      await new Promise<void>((resolve) => {
-        let done = false;
-        const finish = () => { if (!done) { done = true; resolve(); } };
-        r.onstart = finish;
-        r.onerror = finish as unknown as (e: SpeechRecognitionErrorEvent) => void;
-        r.onend = finish;
-        try {
-          r.start();
-          setTimeout(() => { try { r.abort(); } catch {} finish(); }, 250);
-        } catch {
-          finish();
-        }
-        setTimeout(finish, 800);
-      });
-    }
-  } catch {}
-
-  // 3) Also try microphone permission via getUserMedia (shows "Allow Microphone" prompt).
-  // On iOS this is separate from speech permission.
-  if (!hasPrimedMic && navigator.mediaDevices?.getUserMedia) {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((t) => t.stop());
-      hasPrimedMic = true;
-    } catch {
-      // If called outside gesture, this will reject with NotAllowedError — ignore,
-      // the prompt will appear on the next real mic tap via primeMicOnceIfNeeded().
-    }
-  } else {
-    hasPrimedMic = true;
-  }
-
-  return true;
+    // Warm the audio session after the single permission request.
+    try { await ensureAudioSession(); } catch {}
+    return true;
+  })();
+  return permissionRequest;
 }
 
 // ── Single attempt (no retry) ───────────────────────────────────────────

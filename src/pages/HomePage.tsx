@@ -6,7 +6,7 @@ import { ThemeSelect } from "../components/ThemeSelect";
 import { rankingFor } from "../domain/ranking";
 import { useI18n, type Locale, type Messages } from "../i18n";
 import { useAppStore } from "../store";
-import { releaseMicrophoneCapture } from "../speech";
+import { ensureVoicePermissions, releaseMicrophoneCapture } from "../speech";
 
 function formatStartedAt(value: string, locale: Locale, messages: Messages): string {
   const date = new Date(value);
@@ -33,6 +33,16 @@ export default function HomePage() {
     if (window.confirm(messages.home.deleteGameConfirm)) deleteGame(gameId);
   };
 
+  const openNewGame = () => {
+    void ensureVoicePermissions();
+    navigate("/games/new");
+  };
+
+  const openGame = (gameId: string) => {
+    void ensureVoicePermissions();
+    navigate(`/games/${encodeURIComponent(gameId)}`);
+  };
+
   return (
     <main className="page home-page">
       <header className="home-header">
@@ -49,7 +59,7 @@ export default function HomePage() {
 
       {!storageHealthy && <div className="alert" role="alert">{messages.home.storageError}</div>}
 
-      <button className="new-game-card" onClick={() => navigate("/games/new")}>
+      <button className="new-game-card" onClick={openNewGame}>
         <div className="new-game-icons" aria-hidden="true">
           <span className="game-emoji emoji-edge emoji-puzzle">🧩</span>
           <span className="game-emoji emoji-card">🃏</span>
@@ -79,7 +89,7 @@ export default function HomePage() {
               const date = formatStartedAt(game.startedAt, locale, messages);
               return (
                 <article className="game-card" key={game.id}>
-                  <button className="game-card-main" onClick={() => navigate(`/games/${encodeURIComponent(game.id)}`)}>
+                  <button className="game-card-main" onClick={() => openGame(game.id)}>
                     <span className="game-card-copy">
                       <strong>{date}</strong>
                       <small>{messages.home.gameSummary(game.players.length, game.rounds.length)}</small>

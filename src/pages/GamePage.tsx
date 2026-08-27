@@ -6,7 +6,7 @@ import { useTouchDragReorder } from "../hooks/useTouchDragReorder";
 import { useVoiceConversation } from "../hooks/useVoiceConversation";
 import { useI18n, type Locale, type Messages } from "../i18n";
 import { useAppStore } from "../store";
-import { releaseMicrophoneCapture } from "../speech";
+import { ensureVoicePermissions, releaseMicrophoneCapture } from "../speech";
 import type { Game, PlayerId, Round, VoicePhase } from "../types";
 
 type Panel = "ranking" | "history" | "players";
@@ -275,6 +275,7 @@ export default function GamePage() {
 
   useEffect(() => {
     if (game?.status === "finished") releaseMicrophoneCapture();
+    else if (game?.status === "active") void ensureVoicePermissions();
   }, [game?.status]);
 
   if (!game) return <Navigate to="/" replace />;

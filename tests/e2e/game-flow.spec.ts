@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("creates, scores, persists, and finishes a game", async ({ page }) => {
-  await page.getByRole("button", { name: /new game/i }).click();
+  await page.getByRole("button", { name: /new match/i }).click();
   await expect(page.getByRole("button", { name: "Home" })).toBeVisible();
   await expect(page.getByLabel("Language")).toHaveCount(0);
   await expect(page.getByLabel("Theme")).toHaveCount(0);
@@ -20,8 +20,8 @@ test("creates, scores, persists, and finishes a game", async ({ page }) => {
   await page.getByLabel("Player 1 name").fill("Thiago");
   await page.getByLabel("Player 2 name").fill("Mario");
   // Start button must be reachable by scrolling past the sticky dock
-  await expect(page.getByRole("button", { name: "Start game" })).toBeVisible();
-  await page.getByRole("button", { name: "Start game" }).click();
+  await expect(page.getByRole("button", { name: "Start match" })).toBeVisible();
+  await page.getByRole("button", { name: "Start match" }).click();
 
   await expect(page.getByRole("button", { name: "Ranking" })).toHaveClass(/active/);
   await expect(page.getByText(/Tap and speak|Toque e fale/i)).toBeVisible();
@@ -51,10 +51,10 @@ test("creates, scores, persists, and finishes a game", async ({ page }) => {
 });
 
 test("edits and deletes rounds from history", async ({ page }) => {
-  await page.getByRole("button", { name: /new game/i }).click();
+  await page.getByRole("button", { name: /new match/i }).click();
   await page.getByLabel("Player 1 name").fill("Ana");
   await page.getByLabel("Player 2 name").fill("Bia");
-  await page.getByRole("button", { name: "Start game" }).click();
+  await page.getByRole("button", { name: "Start match" }).click();
   await page.getByRole("button", { name: "Type" }).click();
   await page.getByLabel("Ana score").fill("4");
   await page.getByLabel("Bia score").fill("6");
@@ -75,10 +75,10 @@ test("edits and deletes rounds from history", async ({ page }) => {
 
 test("persists a manual Portuguese language choice", async ({ page }) => {
   await page.getByLabel("Language").selectOption("pt-BR");
-  await expect(page.getByRole("button", { name: /novo jogo/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /nova partida/i })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Idioma")).toHaveValue("pt-BR");
-  await expect(page.getByRole("button", { name: /novo jogo/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /nova partida/i })).toBeVisible();
 });
 
 test("supports system, light, and persistent dark themes", async ({ page }) => {
@@ -102,7 +102,7 @@ test("supports system, light, and persistent dark themes", async ({ page }) => {
 test("keeps settings on Home and returns there from game flows", async ({ page }) => {
   await expect(page.getByLabel("Language")).toBeVisible();
   await expect(page.getByLabel("Theme")).toBeVisible();
-  await page.getByRole("button", { name: /new game/i }).click();
+  await page.getByRole("button", { name: /new match/i }).click();
   await page.getByRole("button", { name: "Home" }).click();
   await expect(page.getByLabel("Language")).toBeVisible();
   await expect(page.getByLabel("Theme")).toBeVisible();
@@ -115,10 +115,44 @@ test("keeps manual score editing from triggering mobile zoom", async ({ page }) 
   );
   await expect(page.locator("html")).toHaveCSS("touch-action", "manipulation");
 
-  await page.getByRole("button", { name: /new game/i }).click();
+  await page.getByRole("button", { name: /new match/i }).click();
   await page.getByLabel("Player 1 name").fill("Ana");
   await page.getByLabel("Player 2 name").fill("Bia");
-  await page.getByRole("button", { name: "Start game" }).click();
+  await page.getByRole("button", { name: "Start match" }).click();
   await page.getByRole("button", { name: "Type" }).click();
   await expect(page.getByLabel("Ana score")).toHaveCSS("font-size", "16px");
+});
+
+test("requests microphone permission before opening an active saved game", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem("score-tracker:state:v1", JSON.stringify({
+      version: 1,
+      games: [{
+        id: "saved-game",
+        startedAt: "2026-08-27T12:00:00.000Z",
+        status: "active",
+        players: [{ id: "ana", name: "Ana" }, { id: "bia", name: "Bia" }],
+        rounds: [],
+      }],
+    }));
+  });
+  await page.reload();
+  await page.evaluate(() => {
+    const win = window as Window & { __micPermissionRequests?: number };
+    win.__micPermissionRequests = 0;
+    Object.defineProperty(win, "SpeechRecognition", { configurable: true, value: class {} });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: async () => {
+          win.__micPermissionRequests = (win.__micPermissionRequests ?? 0) + 1;
+          return { getTracks: () => [{ stop() {} }] };
+        },
+      },
+    });
+  });
+
+  await page.locator(".game-card-main").click();
+  await expect(page.getByRole("button", { name: "Ranking" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (window as Window & { __micPermissionRequests?: number }).__micPermissionRequests)).toBe(1);
 });

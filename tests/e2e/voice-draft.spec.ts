@@ -38,10 +38,10 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.getByRole("button", { name: /new game/i }).click();
+  await page.getByRole("button", { name: /new match/i }).click();
   await page.getByLabel("Player 1 name").fill("Alex");
   await page.getByLabel("Player 2 name").fill("Bia");
-  await page.getByRole("button", { name: "Start game" }).click();
+  await page.getByRole("button", { name: "Start match" }).click();
   await expect(page.getByRole("button", { name: "Ranking" })).toHaveClass(/active/);
 });
 
@@ -56,7 +56,7 @@ async function dictate(page: Page, transcript: string) {
 
 test("registers players by voice in setup, incrementally", async ({ page }) => {
   await page.getByRole("button", { name: "Home" }).click();
-  await page.getByRole("button", { name: /new game/i }).click();
+  await page.getByRole("button", { name: /new match/i }).click();
 
   await dictate(page, "Mario, Thiago");
   await expect(page.getByLabel("Player 1 name")).toHaveValue("Mario");
@@ -72,7 +72,7 @@ test("registers players by voice in setup, incrementally", async ({ page }) => {
   await expect(page.getByLabel("Player 5 name")).toHaveCount(0);
   await expect(page.getByLabel("Player 1 name")).toHaveValue("Mario");
 
-  await page.getByRole("button", { name: "Start game" }).click();
+  await page.getByRole("button", { name: "Start match" }).click();
   await expect(page.getByRole("button", { name: "Ranking" })).toHaveClass(/active/);
   await expect(page.getByText("Tomas")).toBeVisible();
 });
