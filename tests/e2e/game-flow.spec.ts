@@ -31,7 +31,8 @@ test("creates, scores, persists, and finishes a game", async ({ page }) => {
   await page.getByRole("button", { name: "Type" }).click();
   await page.getByLabel("Thiago score").fill("10");
   await expect(page.getByLabel("Mario score")).toHaveAttribute("inputmode", "numeric");
-  await page.getByLabel("Mario score").fill("-7");
+  await page.getByLabel("Mario score").fill("7");
+  await page.getByRole("button", { name: "Toggle sign for Mario's score" }).click();
   await expect(page.getByLabel("Mario score")).toHaveValue("-7"); // wait for re-render to settle
   await page.getByRole("button", { name: "Confirm", exact: true }).click({ force: true });
 
