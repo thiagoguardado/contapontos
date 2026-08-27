@@ -24,6 +24,34 @@ export default function HomePage() {
   const games = [...state.games].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const [pixCopied, setPixCopied] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [isDeviceShaking, setIsDeviceShaking] = useState(false);
+
+  useEffect(() => {
+    let lastShakeAt = 0;
+    let previousAcceleration: { x: number; y: number; z: number } | undefined;
+    let shakeTimer: number | undefined;
+    const onDeviceMotion = (event: DeviceMotionEvent) => {
+      const acceleration = event.accelerationIncludingGravity ?? event.acceleration;
+      if (!acceleration) return;
+      const current = { x: acceleration.x ?? 0, y: acceleration.y ?? 0, z: acceleration.z ?? 0 };
+      const delta = previousAcceleration ? Math.sqrt((current.x - previousAcceleration.x) ** 2 + (current.y - previousAcceleration.y) ** 2 + (current.z - previousAcceleration.z) ** 2) : 0;
+      previousAcceleration = current;
+      const magnitude = Math.sqrt(current.x ** 2 + current.y ** 2 + current.z ** 2);
+      const now = Date.now();
+      if (Math.max(delta, magnitude) < 5 || now - lastShakeAt < 650) return;
+      lastShakeAt = now;
+      setIsDeviceShaking(true);
+      window.clearTimeout(shakeTimer);
+      shakeTimer = window.setTimeout(() => setIsDeviceShaking(false), 520);
+    };
+    window.addEventListener("devicemotion", onDeviceMotion);
+    return () => { window.removeEventListener("devicemotion", onDeviceMotion); window.clearTimeout(shakeTimer); };
+  }, []);
+
+  const requestMotionPermission = () => {
+    const motionEvent = DeviceMotionEvent as typeof DeviceMotionEvent & { requestPermission?: () => Promise<PermissionState> };
+    if (typeof motionEvent.requestPermission === "function") void motionEvent.requestPermission().catch(() => undefined);
+  };
 
   useEffect(() => {
     releaseMicrophoneCapture();
@@ -59,7 +87,7 @@ export default function HomePage() {
 
       {!storageHealthy && <div className="alert" role="alert">{messages.home.storageError}</div>}
 
-      <button className="new-game-card" onClick={openNewGame}>
+      <button className={`new-game-card${isDeviceShaking ? " is-device-shaking" : ""}`} onPointerDown={requestMotionPermission} onClick={openNewGame}>
         <div className="new-game-icons" aria-hidden="true">
           <span className="game-emoji emoji-edge emoji-puzzle">🧩</span>
           <span className="game-emoji emoji-card">🃏</span>
