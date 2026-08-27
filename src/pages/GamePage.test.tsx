@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -28,12 +28,27 @@ function makeState() {
   };
 }
 
+function renderGame() {
+  render(
+    <I18nProvider>
+      <AppProvider>
+        <MemoryRouter initialEntries={["/games/game"]}>
+          <Routes>
+            <Route path="/games/:gameId" element={<GamePage />} />
+          </Routes>
+        </MemoryRouter>
+      </AppProvider>
+    </I18nProvider>
+  );
+}
+
 describe("GamePage finish behavior", () => {
   beforeEach(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(makeState()));
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -63,5 +78,49 @@ describe("GamePage finish behavior", () => {
     // After finishing, Share result should be visible on the Ranking panel
     const share = await screen.findByRole("button", { name: /Share result/i });
     expect(share).toBeTruthy();
+  });
+
+  it("clears zero on focus and supports negative manual draft scores", async () => {
+    const user = userEvent.setup();
+    renderGame();
+
+    await user.click(await screen.findByRole("button", { name: "Type" }));
+    const anaInput = screen.getByRole("textbox", { name: "Ana score" });
+    expect(anaInput).toHaveValue("0");
+    expect(anaInput.parentElement).toHaveClass("dock-score-input");
+    expect(within(anaInput.parentElement as HTMLElement).getByRole("button", { name: "Toggle sign for Ana's score" })).toBeVisible();
+
+    await user.click(within(screen.getByRole("group", { name: "Pending round scores" })).getByText("Ana", { exact: true }));
+    expect(anaInput).toHaveValue("0");
+    await user.click(anaInput);
+    expect(anaInput).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Toggle sign for Ana's score" }));
+    expect(anaInput).toHaveValue("-");
+    await user.click(anaInput);
+    await user.keyboard("8");
+    expect(anaInput).toHaveValue("-8");
+
+    await user.click(screen.getByRole("button", { name: /^Confirm$/ }));
+    await user.click(screen.getByRole("button", { name: "Rounds" }));
+    expect(await screen.findByText("-8", { exact: true })).toBeVisible();
+  });
+
+  it("clears zero while editing a round and accepts a negative value", async () => {
+    const state = makeState();
+    state.games[0].rounds[0].scores.p2 = 0;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const user = userEvent.setup();
+    renderGame();
+
+    await user.click(await screen.findByRole("button", { name: "Rounds" }));
+    await user.click(screen.getByRole("button", { name: "Edit round 1" }));
+    const bobInput = screen.getByRole("textbox", { name: "Bob" });
+    await user.click(bobInput);
+    expect(bobInput).toHaveValue("");
+    await user.keyboard("-3");
+    expect(bobInput).toHaveValue("-3");
+
+    await user.click(screen.getByRole("button", { name: "Confirm round" }));
+    expect(await screen.findByText("-3", { exact: true })).toBeVisible();
   });
 });

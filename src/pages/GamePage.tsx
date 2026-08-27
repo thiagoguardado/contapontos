@@ -41,6 +41,14 @@ function scoreInputRecord(game: Game, initial?: Record<PlayerId, number>): Recor
   return Object.fromEntries(Object.entries(scoreRecord(game, initial)).map(([playerId, score]) => [playerId, String(score)]));
 }
 
+function clearZeroOnFocus(event: React.FocusEvent<HTMLInputElement>, setValue: (value: string) => void): void {
+  if (event.currentTarget.value === "0") setValue("");
+}
+
+function toggleScoreSign(value: string): string {
+  return value.startsWith("-") ? value.slice(1) || "0" : value === "0" ? "-" : `-${value}`;
+}
+
 function ScoreForm({ game, initial, title, onSave, onClose }: {
   game: Game;
   initial?: Record<PlayerId, number>;
@@ -75,6 +83,10 @@ function ScoreForm({ game, initial, title, onSave, onClose }: {
                   autoComplete="off"
                   aria-invalid={!/^-?\d+$/.test(scoreInputs[player.id] ?? "")}
                   value={scoreInputs[player.id]}
+                  onFocus={(event) => clearZeroOnFocus(event, (value) => setScoreInputs((current) => ({ ...current, [player.id]: value })))}
+                  onBlur={() => {
+                    if (scoreInputs[player.id] === "") setScoreInputs((current) => ({ ...current, [player.id]: "0" }));
+                  }}
                   onChange={(event) => {
                     const value = event.target.value.trim();
                     if (/^-?\d*$/.test(value)) setScoreInputs((current) => ({ ...current, [player.id]: value }));
@@ -86,8 +98,7 @@ function ScoreForm({ game, initial, title, onSave, onClose }: {
                   aria-label={messages.game.toggleScoreSign(player.name)}
                   onClick={() => setScoreInputs((current) => {
                     const value = current[player.id] ?? "0";
-                    const next = value.startsWith("-") ? value.slice(1) || "0" : value === "0" ? "-" : `-${value}`;
-                    return { ...current, [player.id]: next };
+                    return { ...current, [player.id]: toggleScoreSign(value) };
                   })}
                 >±</button>
               </span>
@@ -352,7 +363,7 @@ export default function GamePage() {
             <div className="dock-edit" role="group" aria-label={messages.game.pendingDraft}>
               <div className="dock-edit-scores">
                 {game.players.map((player) => (
-                  <label key={player.id} className="dock-score-field">
+                  <div key={player.id} className="dock-score-field">
                     <span>{player.name}</span>
                     <span className="dock-score-control">
                       <button
@@ -360,34 +371,48 @@ export default function GamePage() {
                         className="dock-step"
                         aria-label={messages.game.decreaseScore(player.name)}
                         onClick={() => voice.nudgeDraftScore(player.id, -1)}
-                      >−</button>
-                      <input
-                        aria-label={`${player.name} score`}
-                        inputMode="numeric"
-                        pattern="-?[0-9]*"
-                        value={dockInputs[player.id] ?? String(draft[player.id] ?? 0)}
-                        onChange={(e) => {
-                          const value = e.target.value;
-                          if (/^-?\d*$/.test(value)) {
-                            setDockInputs((current) => ({ ...current, [player.id]: value }));
-                            if (value !== "" && value !== "-") voice.updateDraftScore(player.id, value);
-                          }
-                        }}
-                        onBlur={() => {
-                          const value = dockInputs[player.id] ?? "";
-                          if (!/^-?\d+$/.test(value)) {
-                            setDockInputs((current) => ({ ...current, [player.id]: String(draft[player.id] ?? 0) }));
-                          }
-                        }}
-                      />
+                      >◀</button>
+                      <span className="dock-score-input">
+                        <input
+                          aria-label={`${player.name} score`}
+                          inputMode="numeric"
+                          pattern="-?[0-9]*"
+                          value={dockInputs[player.id] ?? String(draft[player.id] ?? 0)}
+                          onFocus={(event) => clearZeroOnFocus(event, (value) => setDockInputs((current) => ({ ...current, [player.id]: value })))}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            if (/^-?\d*$/.test(value)) {
+                              setDockInputs((current) => ({ ...current, [player.id]: value }));
+                              if (value !== "" && value !== "-") voice.updateDraftScore(player.id, value);
+                            }
+                          }}
+                          onBlur={() => {
+                            const value = dockInputs[player.id] ?? "";
+                            if (!/^-?\d+$/.test(value)) {
+                              setDockInputs((current) => ({ ...current, [player.id]: String(draft[player.id] ?? 0) }));
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="dock-sign"
+                          aria-label={messages.game.toggleScoreSign(player.name)}
+                          onClick={() => {
+                            const value = dockInputs[player.id] ?? String(draft[player.id] ?? 0);
+                            const next = toggleScoreSign(value);
+                            setDockInputs((current) => ({ ...current, [player.id]: next }));
+                            if (next !== "-") voice.updateDraftScore(player.id, next);
+                          }}
+                        >±</button>
+                      </span>
                       <button
                         type="button"
                         className="dock-step"
                         aria-label={messages.game.increaseScore(player.name)}
                         onClick={() => voice.nudgeDraftScore(player.id, 1)}
-                      >+</button>
+                      >▶</button>
                     </span>
-                  </label>
+                  </div>
                 ))}
               </div>
               <div className="voice-dock-actions">

@@ -619,18 +619,21 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
 .dock-score-field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding: 7px 8px;
+  gap: 6px;
+  align-items: stretch;
+  padding: 9px 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--inverse-ink) 10%, transparent);
   border-radius: 14px;
-  background: rgb(255 255 255 / 8%);
+  background: color-mix(in srgb, var(--inverse) 94%, var(--inverse-ink) 6%);
 }
 .dock-score-field > span {
   max-width: 100%;
   overflow: hidden;
   color: var(--inverse-ink);
-  font-size: 0.68rem;
-  font-weight: 800;
-  opacity: 0.9;
+  font-size: 0.9rem;
+  font-weight: 850;
+  line-height: 1.15;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -640,9 +643,12 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
   align-items: center;
   gap: 5px;
 }
+.dock-score-input { position: relative; min-width: 0; }
 .dock-score-control input {
+  box-sizing: border-box;
+  width: 100%;
   min-height: 34px;
-  padding: 0 4px;
+  padding: 0 4px 0 28px;
   border: 0;
   border-radius: 10px;
   color: var(--ink);
@@ -672,6 +678,29 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
 .dock-step:hover {
   background: rgb(255 255 255 / 24%);
 }
+.dock-sign {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  z-index: 1;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 1.12rem;
+  font-weight: 850;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+.dock-sign:hover { color: var(--ink); background: transparent; }
+.dock-sign:focus-visible { outline: 1px solid var(--muted); outline-offset: 0; }
 
 .voice-dock-actions {
   display: flex;
