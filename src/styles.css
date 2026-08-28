@@ -243,7 +243,6 @@ html[data-theme="dark"] {
 .new-game-card:hover .emoji-dice { animation-delay: -0.7s; }
 .new-game-card:hover .emoji-target { animation-delay: -1.05s; }
 .new-game-card:hover .emoji-trophy { animation-delay: -1.4s; }
-.new-game-card.is-device-shaking .game-emoji { animation: new-game-emoji-shake 780ms cubic-bezier(0.36, 0.07, 0.19, 0.97); }
 @keyframes new-game-emoji-float {
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -4px; }
@@ -251,14 +250,6 @@ html[data-theme="dark"] {
 @keyframes new-game-emoji-hover {
   0%, 100% { rotate: 0deg; translate: 0 0; }
   50% { rotate: 5deg; translate: 0 -7px; }
-}
-@keyframes new-game-emoji-shake {
-  0%, 100% { rotate: 0deg; translate: 0 0; scale: 1; }
-  15% { rotate: -20deg; translate: -6px 1px; scale: 1.08; }
-  30% { rotate: 18deg; translate: 7px -1px; scale: 0.94; }
-  45% { rotate: -16deg; translate: -6px 1px; scale: 1.06; }
-  60% { rotate: 13deg; translate: 5px 0; scale: 0.96; }
-  75% { rotate: -9deg; translate: -3px 0; scale: 1.03; }
 }
 
 .history-section { margin-top: 40px; margin-bottom: 56px; }

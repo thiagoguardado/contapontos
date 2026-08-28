@@ -56,6 +56,9 @@ const englishMessages = {
     donate: "Buy me a coffee",
     contact: "Contact",
     pix: "Pix",
+    share: "Share",
+    shareCopied: "Link copied",
+    shareFailed: "Could not share ContaPontos",
   },
   setup: {
     newGame: "New match",
@@ -199,6 +202,9 @@ const portugueseMessages: Messages = {
     donate: "Me pague um café",
     contact: "Contato",
     pix: "Pix",
+    share: "Compartilhar",
+    shareCopied: "Link copiado",
+    shareFailed: "Não foi possível compartilhar o ContaPontos",
   },
   setup: {
     newGame: "Nova partida", whoIsPlaying: "Quem vai jogar?", voiceDescription: "Toque 🎤 → diga os nomes.",
