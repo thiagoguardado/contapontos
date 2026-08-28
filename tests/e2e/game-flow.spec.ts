@@ -201,8 +201,12 @@ test("keeps Home chrome fixed while only history list scrolls", async ({ page })
   const homePage = page.locator(".home-page");
   const gameList = page.locator(".game-list");
   await expect(homePage).toHaveCSS("overflow", "hidden");
+  await expect(page.locator("body")).toHaveCSS("overflow-y", "hidden");
   await expect(gameList).toHaveCSS("overflow-y", "auto");
   await expect.poll(() => gameList.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+  await expect.poll(() => gameList.evaluate((element) => element.classList.contains("has-scroll-bottom"))).toBe(true);
+  await expect(gameList).not.toHaveClass(/has-scroll-top/);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1 && document.body.scrollHeight <= window.innerHeight + 1)).toBe(true);
 
   const getChromePositions = () => page.evaluate(() => {
     const getPosition = (selector: string) => {
@@ -223,6 +227,8 @@ test("keeps Home chrome fixed while only history list scrolls", async ({ page })
     element.scrollTop = element.scrollHeight;
   });
   await expect.poll(() => gameList.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  await expect(gameList).toHaveClass(/has-scroll-top/);
+  await expect(gameList).not.toHaveClass(/has-scroll-bottom/);
   const after = await getChromePositions();
 
   expect(after).toEqual(before);

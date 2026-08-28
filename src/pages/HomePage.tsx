@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { HelpButton, HelpModal } from "../components/HelpModal";
 import { LanguageSelect } from "../components/LanguageSelect";
@@ -25,9 +25,41 @@ export default function HomePage() {
   const [pixCopied, setPixCopied] = useState(false);
   const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [helpOpen, setHelpOpen] = useState(false);
+  const historyListRef = useRef<HTMLDivElement>(null);
+  const [historyScroll, setHistoryScroll] = useState({ top: false, bottom: false });
   useEffect(() => {
     releaseMicrophoneCapture();
   }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("home-scroll-locked");
+    return () => root.classList.remove("home-scroll-locked");
+  }, []);
+
+  useEffect(() => {
+    const list = historyListRef.current;
+    if (!list) {
+      setHistoryScroll({ top: false, bottom: false });
+      return;
+    }
+
+    const updateScrollState = () => {
+      const maxScrollTop = Math.max(0, list.scrollHeight - list.clientHeight);
+      setHistoryScroll({
+        top: list.scrollTop > 1,
+        bottom: maxScrollTop - list.scrollTop > 1,
+      });
+    };
+
+    updateScrollState();
+    list.addEventListener("scroll", updateScrollState, { passive: true });
+    window.addEventListener("resize", updateScrollState);
+    return () => {
+      list.removeEventListener("scroll", updateScrollState);
+      window.removeEventListener("resize", updateScrollState);
+    };
+  }, [games.length, locale, storageHealthy]);
 
   const removeGame = (gameId: string) => {
     if (window.confirm(messages.home.deleteGameConfirm)) deleteGame(gameId);
@@ -98,7 +130,10 @@ export default function HomePage() {
             <h3>{messages.home.firstGame}</h3>
           </div>
         ) : (
-          <div className="game-list">
+          <div
+            ref={historyListRef}
+            className={`game-list ${historyScroll.top ? "has-scroll-top" : ""} ${historyScroll.bottom ? "has-scroll-bottom" : ""}`}
+          >
             {games.map((game) => {
               const ranking = rankingFor(game, game.rounds, locale);
               const leader = game.rounds.length > 0 ? ranking[0] : undefined;

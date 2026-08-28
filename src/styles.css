@@ -81,7 +81,13 @@ h1, h2, h3 { font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", Inter, sa
 .home-header { display: grid; gap: 14px; margin: 8px 0 28px; }
 .home-page {
   height: 100dvh;
-  min-height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+html.home-scroll-locked,
+html.home-scroll-locked body {
+  height: 100%;
   overflow: hidden;
 }
 .home-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -293,9 +299,19 @@ html[data-theme="dark"] {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px 2px var(--scroll-fade-size);
+  scrollbar-width: none;
+}
+.game-list.has-scroll-top {
+  mask-image: linear-gradient(to bottom, transparent 0, black var(--scroll-fade-size), black 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, black var(--scroll-fade-size), black 100%);
+}
+.game-list.has-scroll-bottom {
+  mask-image: linear-gradient(to bottom, black 0, black calc(100% - var(--scroll-fade-size)), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 0, black calc(100% - var(--scroll-fade-size)), transparent 100%);
+}
+.game-list.has-scroll-top.has-scroll-bottom {
   mask-image: linear-gradient(to bottom, transparent 0, black var(--scroll-fade-size), black calc(100% - var(--scroll-fade-size)), transparent 100%);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, black var(--scroll-fade-size), black calc(100% - var(--scroll-fade-size)), transparent 100%);
-  scrollbar-width: none;
 }
 .game-list::-webkit-scrollbar { display: none; }
 .game-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 4px 4px 4px 8px; border: 1px solid var(--line); border-radius: var(--radius-medium); background: var(--soft); box-shadow: none; transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
