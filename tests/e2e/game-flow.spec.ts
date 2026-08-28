@@ -207,6 +207,10 @@ test("keeps Home chrome fixed while only history list scrolls", async ({ page })
   await expect.poll(() => gameList.evaluate((element) => element.classList.contains("has-scroll-bottom"))).toBe(true);
   await expect(gameList).not.toHaveClass(/has-scroll-top/);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1 && document.body.scrollHeight <= window.innerHeight + 1)).toBe(true);
+  await expect.poll(() => page.evaluate(() => {
+    const footer = document.querySelector(".app-footer");
+    return footer ? window.innerHeight - footer.getBoundingClientRect().bottom : Number.POSITIVE_INFINITY;
+  })).toBeLessThanOrEqual(1);
 
   const getChromePositions = () => page.evaluate(() => {
     const getPosition = (selector: string) => {

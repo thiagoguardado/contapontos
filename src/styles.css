@@ -83,6 +83,7 @@ h1, h2, h3 { font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", Inter, sa
   height: 100dvh;
   min-height: 0;
   max-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
   overflow: hidden;
 }
 html.home-scroll-locked,
