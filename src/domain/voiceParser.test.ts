@@ -28,6 +28,13 @@ describe("parseGameVoiceCommand", () => {
     });
   });
 
+  it("rejects a voice score above the per-round limit", () => {
+    expect(parseGameVoiceCommand("Mario 1000000", players, "pt-BR")).toMatchObject({
+      type: "unknown",
+      hint: "Cada pontuação da rodada deve ficar entre -999.999 e 999.999.",
+    });
+  });
+
   it("handles negative scores with words and digits in Portuguese", () => {
     const command = parseGameVoiceCommand("Tiago com 10 Paula menos 5 e Mario sete", players, "pt-BR");
     expect(command).toMatchObject({

@@ -63,16 +63,23 @@ describe("useVoiceConversation", () => {
     await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 3, sam: 5 }, "voice"));
   });
 
-  it("does not save before confirmation and can cancel the draft", async () => {
+  it("hides the draft on cancel and clears it only after confirmation", async () => {
     vi.mocked(listenOnce).mockResolvedValueOnce("Alex three and Sam five");
     const { result, onAddRound } = setup();
 
     act(() => result.current.toggle());
     await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 }));
     act(() => result.current.cancelDraft());
-    expect(result.current.draftScores).toBeUndefined();
+    expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 });
+    expect(result.current.draftEditorOpen).toBe(false);
+
+    act(() => result.current.openManualDraft());
+    expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 });
+    expect(result.current.draftEditorOpen).toBe(true);
+
     act(() => result.current.confirmDraft());
-    expect(onAddRound).not.toHaveBeenCalled();
+    await waitFor(() => expect(onAddRound).toHaveBeenCalledWith({ alex: 3, sam: 5 }, "voice"));
+    expect(result.current.draftScores).toBeUndefined();
   });
 
   it("adjusts the draft manually with steppers and text input", async () => {

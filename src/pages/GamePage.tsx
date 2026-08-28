@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { HelpButton, HelpModal } from "../components/HelpModal";
+import { canApplyRound, formatScore, parseRoundScore, SCORE_INPUT_MAX_LENGTH } from "../domain/scores";
 import { rankingFor, shareText } from "../domain/ranking";
 import { useTouchDragReorder } from "../hooks/useTouchDragReorder";
 import { useVoiceConversation } from "../hooks/useVoiceConversation";
@@ -49,19 +50,22 @@ function toggleScoreSign(value: string): string {
   return value.startsWith("-") ? value.slice(1) || "0" : value === "0" ? "-" : `-${value}`;
 }
 
-function ScoreForm({ game, initial, title, onSave, onClose }: {
+function ScoreForm({ game, initial, replacingRoundId, title, onSave, onClose }: {
   game: Game;
   initial?: Record<PlayerId, number>;
+  replacingRoundId?: string;
   title: string;
   onSave: (scores: Record<PlayerId, number>) => void;
   onClose: () => void;
 }) {
   const { messages } = useI18n();
   const [scoreInputs, setScoreInputs] = useState(() => scoreInputRecord(game, initial));
-  const scoresAreValid = game.players.every((player) => /^-?\d+$/.test(scoreInputs[player.id] ?? ""));
+  const parsedScores = Object.fromEntries(game.players.map((player) => [player.id, parseRoundScore(scoreInputs[player.id] ?? "") ?? 0]));
+  const scoresAreValid = game.players.every((player) => parseRoundScore(scoreInputs[player.id] ?? "") !== null);
+  const totalIsValid = scoresAreValid && canApplyRound(game, parsedScores, replacingRoundId);
   const save = () => {
-    if (!scoresAreValid) return;
-    onSave(Object.fromEntries(game.players.map((player) => [player.id, Number.parseInt(scoreInputs[player.id], 10)])));
+    if (!scoresAreValid || !totalIsValid) return;
+    onSave(parsedScores);
   };
   return (
     <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
@@ -80,8 +84,9 @@ function ScoreForm({ game, initial, title, onSave, onClose }: {
                   inputMode="numeric"
                   type="text"
                   pattern="-?[0-9]*"
+                  maxLength={SCORE_INPUT_MAX_LENGTH}
                   autoComplete="off"
-                  aria-invalid={!/^-?\d+$/.test(scoreInputs[player.id] ?? "")}
+                  aria-invalid={parseRoundScore(scoreInputs[player.id] ?? "") === null}
                   value={scoreInputs[player.id]}
                   onFocus={(event) => clearZeroOnFocus(event, (value) => setScoreInputs((current) => ({ ...current, [player.id]: value })))}
                   onBlur={() => {
@@ -105,7 +110,9 @@ function ScoreForm({ game, initial, title, onSave, onClose }: {
             </div>
           ))}
         </div>
-        <button className="primary-button" disabled={!scoresAreValid} onClick={save}>{messages.game.confirmRound}</button>
+        {!scoresAreValid && <p className="form-error">{messages.game.roundLimit}</p>}
+        {scoresAreValid && !totalIsValid && <p className="form-error">{messages.game.totalLimit}</p>}
+        <button className="primary-button" disabled={!scoresAreValid || !totalIsValid} onClick={save}>{messages.game.confirmRound}</button>
       </section>
     </div>
   );
@@ -117,7 +124,7 @@ function HistoryPanel({ game, canEdit, updateRound, deleteRound }: {
   updateRound: (roundId: string, scores: Record<PlayerId, number>) => void;
   deleteRound: (roundId: string) => void;
 }) {
-  const { messages } = useI18n();
+  const { locale, messages } = useI18n();
   const [editing, setEditing] = useState<Round | null>(null);
   if (game.rounds.length === 0) {
     return <div className="panel-empty"><h3>{messages.game.noRounds}</h3></div>;
@@ -138,7 +145,7 @@ function HistoryPanel({ game, canEdit, updateRound, deleteRound }: {
               </div>}
             </div>
             <div className="round-scores">
-              {game.players.map((player) => <span key={player.id}><small>{player.name}</small><strong>{round.scores[player.id] ?? 0}</strong></span>)}
+              {game.players.map((player) => <span key={player.id}><small>{player.name}</small><strong>{formatScore(round.scores[player.id] ?? 0, locale)}</strong></span>)}
             </div>
           </article>
         );
@@ -146,6 +153,7 @@ function HistoryPanel({ game, canEdit, updateRound, deleteRound }: {
       {editing && <ScoreForm
         game={game}
         initial={editing.scores}
+        replacingRoundId={editing.id}
         title={messages.game.editRound}
         onClose={() => setEditing(null)}
         onSave={(scores) => { updateRound(editing.id, scores); setEditing(null); }}
@@ -248,15 +256,23 @@ export default function GamePage() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [navScrolled, setNavScrolled] = useState(false);
 
-  const onAddRound = useCallback((scores: Record<PlayerId, number>, source: "voice" | "manual" = "voice") => {
-    if (game) addRound(game.id, scores, source);
-  }, [addRound, game]);
+  const onAddRound = useCallback((scores: Record<PlayerId, number>, source: "voice" | "manual" = "voice"): boolean => {
+    if (!game || !canApplyRound(game, scores)) {
+      setToast(messages.game.totalLimit);
+      window.setTimeout(() => setToast(""), 2500);
+      return false;
+    }
+    addRound(game.id, scores, source);
+    return true;
+  }, [addRound, game, messages]);
 
   const emptyGame: Game = { id: "", startedAt: "", status: "active", players: [], rounds: [] };
   const voice = useVoiceConversation({ game: game ?? emptyGame, locale, onAddRound });
   const ranking = useMemo(() => game ? rankingFor(game, game.rounds, locale) : [], [game, locale]);
   const draft = voice.draftScores;
+  const draftEditorOpen = Boolean(draft && voice.draftEditorOpen);
   const [dockInputs, setDockInputs] = useState<Record<PlayerId, string>>({});
+  const draftScoresAreValid = Boolean(draft) && (game ?? emptyGame).players.every((player) => parseRoundScore(dockInputs[player.id] ?? String(draft?.[player.id] ?? 0)) !== null);
 
   useEffect(() => {
     setDockInputs(draft ? Object.fromEntries(Object.entries(draft).map(([id, value]) => [id, String(value)])) : {});
@@ -341,7 +357,7 @@ export default function GamePage() {
             <article className={`ranking-row ${index === 0 && game.rounds.length > 0 ? "leader" : ""}`} key={player.id}>
               <span className="rank-position">{index === 0 && game.rounds.length > 0 && <span className="leader-emoji" aria-hidden="true">🏆</span>}{ordinal(position, locale)}</span>
               <span className="rank-name"><strong>{player.name}</strong>{index === 0 && game.rounds.length > 0 && <small>{messages.game.leading}</small>}</span>
-              <strong className="rank-score">{total}</strong>
+              <strong className="rank-score">{formatScore(total, locale)}</strong>
             </article>
           ))}
         </div>}
@@ -356,11 +372,11 @@ export default function GamePage() {
       </section>
 
       {game.status === "active" && <div className="voice-dock">
-        <div className={`voice-dock-panel ${draft ? "has-draft" : ""}`}>
+        <div className={`voice-dock-panel ${draftEditorOpen ? "has-draft" : ""}`}>
           {(voice.status.transcript) && (
             <blockquote className="dock-transcript" aria-live="polite">“{voice.status.transcript}”</blockquote>
           )}
-          {draft && (
+          {draftEditorOpen && draft && (
             <div className="dock-edit" role="group" aria-label={messages.game.pendingDraft}>
               <div className="dock-edit-scores">
                 {game.players.map((player) => (
@@ -374,10 +390,12 @@ export default function GamePage() {
                         onClick={() => voice.nudgeDraftScore(player.id, -1)}
                       >◀</button>
                       <span className="dock-score-input">
-                        <input
+                          <input
                           aria-label={`${player.name} score`}
                           inputMode="numeric"
                           pattern="-?[0-9]*"
+                          maxLength={SCORE_INPUT_MAX_LENGTH}
+                          aria-invalid={dockInputs[player.id] !== undefined && parseRoundScore(dockInputs[player.id]) === null}
                           value={dockInputs[player.id] ?? String(draft[player.id] ?? 0)}
                           onFocus={(event) => clearZeroOnFocus(event, (value) => setDockInputs((current) => ({ ...current, [player.id]: value })))}
                           onChange={(e) => {
@@ -389,7 +407,7 @@ export default function GamePage() {
                           }}
                           onBlur={() => {
                             const value = dockInputs[player.id] ?? "";
-                            if (!/^-?\d+$/.test(value)) {
+                            if (parseRoundScore(value) === null) {
                               setDockInputs((current) => ({ ...current, [player.id]: String(draft[player.id] ?? 0) }));
                             }
                           }}
@@ -418,7 +436,7 @@ export default function GamePage() {
               </div>
               <div className="voice-dock-actions">
                 <button className="dock-action ghost" onClick={voice.cancelDraft}>{messages.common.cancel}</button>
-                <button className="dock-action confirm" onClick={voice.confirmDraft}>{messages.common.confirm}</button>
+                <button className="dock-action confirm" disabled={!draftScoresAreValid} onClick={voice.confirmDraft}>{messages.common.confirm}</button>
               </div>
             </div>
           )}
@@ -433,7 +451,7 @@ export default function GamePage() {
                     : ""}
               </small>
             </div>
-            {!draft && <button className="dock-action manual" onClick={() => voice.openManualDraft()}>{messages.game.type}</button>}
+            {!draftEditorOpen && <button className="dock-action manual" onClick={() => voice.openManualDraft()}>{messages.game.type}</button>}
             <button
               className={`main-mic ${voice.listening ? "listening" : ""}`}
               aria-pressed={voice.listening}

@@ -123,6 +123,32 @@ test("keeps manual score editing from triggering mobile zoom", async ({ page }) 
   await expect(page.getByLabel("Ana score")).toHaveCSS("font-size", "16px");
 });
 
+test("prevents accidental selection while keeping score inputs selectable", async ({ page }) => {
+  await expect(page.locator("body")).toHaveCSS("user-select", "none");
+  await expect(page.getByRole("button", { name: /new match/i })).toHaveCSS("user-select", "none");
+
+  await page.getByRole("button", { name: /new match/i }).click();
+  await page.getByLabel("Player 1 name").fill("Ana");
+  await page.getByLabel("Player 2 name").fill("Bia");
+  await page.getByRole("button", { name: "Start match" }).click();
+  await page.getByRole("button", { name: "Type" }).click();
+  await expect(page.getByLabel("Ana score")).toHaveCSS("user-select", "text");
+});
+
+test("uses responsive columns for the manual score editor", async ({ page }) => {
+  await page.getByRole("button", { name: /new match/i }).click();
+  await page.getByLabel("Player 1 name").fill("Ana");
+  await page.getByLabel("Player 2 name").fill("Bia");
+  await page.getByRole("button", { name: "Start match" }).click();
+  await page.getByRole("button", { name: "Type" }).click();
+
+  const columns = await page.locator(".dock-edit-scores").evaluate((element) =>
+    getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length,
+  );
+  expect(columns).toBe((page.viewportSize()?.width ?? 0) >= 440 ? 2 : 1);
+  await expect(page.locator(".dock-edit-scores")).toHaveCSS("overflow-y", "auto");
+});
+
 test("requests microphone permission before opening an active saved game", async ({ page }) => {
   await page.evaluate(() => {
     localStorage.setItem("score-tracker:state:v1", JSON.stringify({
@@ -155,4 +181,49 @@ test("requests microphone permission before opening an active saved game", async
   await page.locator(".game-card-main").click();
   await expect(page.getByRole("button", { name: "Ranking" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as Window & { __micPermissionRequests?: number }).__micPermissionRequests)).toBe(1);
+});
+test("keeps Home chrome fixed while only history list scrolls", async ({ page }) => {
+  await page.evaluate(() => {
+    const games = Array.from({ length: 20 }, (_, index) => ({
+      id: `history-${index}`,
+      startedAt: `2026-08-${String((index % 9) + 1).padStart(2, "0")}T12:00:00.000Z`,
+      status: "finished",
+      players: [
+        { id: "ana", name: "Ana" },
+        { id: "bia", name: "Bia" },
+      ],
+      rounds: [],
+    }));
+    localStorage.setItem("score-tracker:state:v1", JSON.stringify({ version: 1, games }));
+  });
+  await page.reload();
+
+  const homePage = page.locator(".home-page");
+  const gameList = page.locator(".game-list");
+  await expect(homePage).toHaveCSS("overflow", "hidden");
+  await expect(gameList).toHaveCSS("overflow-y", "auto");
+  await expect.poll(() => gameList.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+
+  const getChromePositions = () => page.evaluate(() => {
+    const getPosition = (selector: string) => {
+      const element = document.querySelector(selector);
+      if (!element) throw new Error(`Missing element: ${selector}`);
+      const { top, bottom } = element.getBoundingClientRect();
+      return { top, bottom };
+    };
+    return {
+      header: getPosition(".home-header"),
+      heading: getPosition(".section-heading"),
+      footer: getPosition(".app-footer"),
+    };
+  });
+
+  const before = await getChromePositions();
+  await gameList.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect.poll(() => gameList.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  const after = await getChromePositions();
+
+  expect(after).toEqual(before);
 });

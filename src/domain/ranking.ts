@@ -1,4 +1,5 @@
 import { getMessages, type Locale } from "../i18n";
+import { formatScore } from "./scores";
 import type { Game, PlayerId, RankingEntry, Round } from "../types";
 
 export function totalsFor(game: Game, rounds: Round[] = game.rounds): Record<PlayerId, number> {
@@ -30,7 +31,7 @@ export function rankingText(game: Game, locale: Locale = "en", rounds: Round[] =
   const entries = rankingFor(game, rounds, locale);
   if (entries.length === 0) return messages.voice.noPlayers;
   return `${messages.voice.ranking}: ${entries
-    .map(({ player, position, total }) => `${position}. ${player.name} — ${total} ${Math.abs(total) === 1 ? messages.voice.point : messages.voice.points}`)
+    .map(({ player, position, total }) => `${position}. ${player.name} — ${formatScore(total, locale)} ${Math.abs(total) === 1 ? messages.voice.point : messages.voice.points}`)
     .join(messages.voice.scoreListSeparator)}`;
 }
 
@@ -41,7 +42,7 @@ export function shareText(game: Game, locale: Locale = "en"): string {
   const lines = rankingFor(game, game.rounds, locale).map(({ player, position, total }) => {
     const medal = MEDAL[position] ?? "  ";
     const pointWord = Math.abs(total) === 1 ? messages.voice.point : messages.voice.points;
-    return `${medal} ${position}. ${player.name} — ${total} ${pointWord}`;
+    return `${medal} ${position}. ${player.name} — ${formatScore(total, locale)} ${pointWord}`;
   });
   return [
     messages.share.heading,

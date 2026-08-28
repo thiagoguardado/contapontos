@@ -105,7 +105,7 @@ test("dictates scores in parts, edits the draft, and confirms", async ({ page })
   await expect(page.getByText("6", { exact: true })).toBeVisible();
 });
 
-test("cancels a pending draft without saving", async ({ page }) => {
+test("hides a pending draft without losing scores", async ({ page }) => {
   await dictate(page, "Alex ten and Bia three");
   await expect(page.getByLabel("Alex score")).toHaveValue("10");
   await page.getByRole("button", { name: "Cancel" }).click();
@@ -114,6 +114,16 @@ test("cancels a pending draft without saving", async ({ page }) => {
 
   await page.getByRole("button", { name: "Rounds" }).click();
   await expect(page.getByText("No rounds yet")).toBeVisible();
+
+  await page.getByRole("button", { name: "Type" }).click();
+  await expect(page.getByLabel("Alex score")).toHaveValue("10");
+  await expect(page.getByLabel("Bia score")).toHaveValue("3");
+
+  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(page.locator(".dock-edit")).toBeHidden();
+  await page.getByRole("button", { name: "Type" }).click();
+  await expect(page.getByLabel("Alex score")).toHaveValue("0");
+  await expect(page.getByLabel("Bia score")).toHaveValue("0");
 });
 
 test("voice only dictates scores — other actions stay manual", async ({ page }) => {

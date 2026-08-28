@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { formatScore } from "./domain/scores";
 
 export type Locale = "en" | "pt-BR";
 
@@ -44,7 +45,7 @@ const englishMessages = {
     storageError: "ContaPontos could not save on this device. Check browser storage and permissions.",
     inProgress: "In progress",
     finishedNoRounds: "Finished without rounds",
-    winner: (name: string, total: number) => `${name} won with ${total}`,
+    winner: (name: string, total: number) => `${name} won with ${formatScore(total, "en")}`,
     gameSummary: (players: number, rounds: number) => `${players} ${players === 1 ? "player" : "players"} · ${rounds} ${rounds === 1 ? "round" : "rounds"}`,
     deleteGameConfirm: "Delete this match and all of its rounds? This cannot be undone.",
     deleteGameLabel: (date: string) => `Delete match from ${date}`,
@@ -123,6 +124,8 @@ const englishMessages = {
     editRound: "Edit round",
     manualEntry: "Manual entry",
     confirmRound: "Confirm round",
+    roundLimit: "Each round score must be between -999,999 and 999,999.",
+    totalLimit: "This score would put the total above the 999,999,999 limit.",
     toggleScoreSign: (name: string) => `Toggle sign for ${name}'s score`,
     pendingDraft: "Pending round scores",
     increaseScore: (name: string) => `Increase ${name}'s score by one`,
@@ -158,6 +161,7 @@ const englishMessages = {
     roundCancelled: "Round cancelled. No scores were saved.",
     unknownGeneral: "I did not understand. Say each name with its score.",
     duplicatePlayer: "A player was mentioned more than once.",
+    roundLimit: "Each round score must be between -999,999 and 999,999.",
     missingScore: (name: string) => `I did not understand ${name}'s score.`,
     noPlayers: "There are no players yet.",
     ranking: "Ranking",
@@ -192,7 +196,7 @@ const portugueseMessages: Messages = {
     tagline: "Placar por voz para jogos de mesa e baralho", newGame: "Nova partida", newGameSubtitle: "Cadastre os jogadores", savedOnDevice: "Salvo neste aparelho", history: "Histórico",
     firstGame: "Suas partidas ficarão salvas aqui", emptyDescription: "",
     storageError: "Não foi possível salvar neste aparelho. Verifique o espaço e as permissões do navegador.", inProgress: "Em andamento", finishedNoRounds: "Finalizado sem rodadas",
-    winner: (name, total) => `${name} venceu com ${total}`,
+    winner: (name, total) => `${name} venceu com ${formatScore(total, "pt-BR")}`,
     gameSummary: (players, rounds) => `${players} ${players === 1 ? "jogador" : "jogadores"} · ${rounds} ${rounds === 1 ? "rodada" : "rodadas"}`,
     deleteGameConfirm: "Excluir esta partida e todas as suas rodadas? Essa ação não pode ser desfeita.", deleteGameLabel: (date) => `Excluir partida de ${date}`, todayAt: (time) => `Hoje, ${time}`,
   },
@@ -232,7 +236,7 @@ const portugueseMessages: Messages = {
     newPlayer: "Novo jogador", addPlayer: "Adicionar", shareResult: "Compartilhar resultado", stopEditing: "Encerrar edição", editResult: "Editar resultado",
     voiceUnavailable: "Voz indisponível neste navegador", startVoice: "Toque para falar", stopVoice: "Toque para parar", type: "Digitar",
     navigation: "Navegação da partida", finish: "Finalizar", finishConfirm: "Finalizar a partida e congelar o resultado?", addRound: "Adicionar rodada", editRound: "Editar rodada",
-    manualEntry: "Entrada manual", confirmRound: "Confirmar rodada", toggleScoreSign: (name) => `Alternar o sinal da pontuação de ${name}`,
+    manualEntry: "Entrada manual", confirmRound: "Confirmar rodada", roundLimit: "Cada pontuação da rodada deve ficar entre -999.999 e 999.999.", totalLimit: "Essa pontuação ultrapassaria o limite total de 999.999.999.", toggleScoreSign: (name) => `Alternar o sinal da pontuação de ${name}`,
     pendingDraft: "Pontuações da rodada pendente", increaseScore: (name) => `Aumentar em um a pontuação de ${name}`, decreaseScore: (name) => `Diminuir em um a pontuação de ${name}`,
     resultCopied: "Resultado copiado", shareFailed: "Não foi possível compartilhar",
   },
@@ -253,7 +257,7 @@ const portugueseMessages: Messages = {
     operationCancelled: "Rodada cancelada. Nenhum valor foi salvo.",
     roundSaved: "Rodada salva.", roundCancelled: "Rodada cancelada. Nenhum valor foi salvo.",
     unknownGeneral: "Não entendi. Fale o nome com os pontos.",
-    duplicatePlayer: "Um jogador foi mencionado mais de uma vez.", missingScore: (name) => `Não entendi o valor de ${name}.`,
+    duplicatePlayer: "Um jogador foi mencionado mais de uma vez.", roundLimit: "Cada pontuação da rodada deve ficar entre -999.999 e 999.999.", missingScore: (name) => `Não entendi o valor de ${name}.`,
     noPlayers: "Ainda não há jogadores.", ranking: "Ranking", point: "ponto", points: "pontos",
   },
   help: { title: "Como funciona", intro: "", s1Title: "1. Nova partida", s1Text: "Toque em Nova partida → adicione 2+ jogadores. Diga os nomes no 🎤 ou digite.", s2Title: "2. Lançar pontos", s2Text: "Toque 🎤 uma vez → diga “Mário 10, Ana 7”. Não segure — ele para sozinho. Toque de novo para completar quem faltou. Confira no rascunho e Confirme.", s2Fallback: "Sem voz? Use Digitar.", s3Title: "3. Acompanhar", s3Text: "Ranking atualiza na hora. Edite rodadas e jogadores em suas abas. Finalizar trava o resultado e libera Compartilhar.", storage: "Tudo fica neste aparelho (sem nuvem, sem login). Limpar dados do site apaga o histórico.", close: "Entendi" },
@@ -313,4 +317,3 @@ export function useI18n(): I18nValue {
   if (!value) throw new Error("useI18n must be used within I18nProvider");
   return value;
 }
-

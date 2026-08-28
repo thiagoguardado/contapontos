@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseGameVoiceCommand } from "../domain/voiceParser";
+import { isRoundScore, parseRoundScore } from "../domain/scores";
 import { getMessages, type Locale } from "../i18n";
 import { finishListening, getSpeechErrorCode, listenOnce, stopAudio, supportsRecognition, useMicrophoneHealth } from "../speech";
 import type { Game, PlayerId, VoicePhase, VoiceStatus } from "../types";
@@ -7,7 +8,7 @@ import type { Game, PlayerId, VoicePhase, VoiceStatus } from "../types";
 type Options = {
   game: Game;
   locale: Locale;
-  onAddRound: (scores: Record<PlayerId, number>, source: "voice" | "manual") => void;
+  onAddRound: (scores: Record<PlayerId, number>, source: "voice" | "manual") => boolean | void;
 };
 
 /**
@@ -23,6 +24,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   const messages = getMessages(locale);
   const [status, setStatus] = useState<VoiceStatus>({ phase: "idle", transcript: "", message: messages.voice.idleMessage });
   const [draftScores, setDraftScores] = useState<Record<PlayerId, number> | undefined>(undefined);
+  const [draftEditorOpen, setDraftEditorOpen] = useState(false);
   const microphone = useMicrophoneHealth();
 
   const sessionActive = useRef(false);
@@ -45,6 +47,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     draftRef.current = undefined;
     mentionedNamesRef.current = new Set();
     setDraftScores(undefined);
+    setDraftEditorOpen(false);
     setStatus({ phase: "idle", transcript: "", message: messages.voice.idleMessage });
   }, [locale, messages]);
 
@@ -57,6 +60,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   const syncDraft = (next?: Record<PlayerId, number>) => {
     draftRef.current = next;
     setDraftScores(next ? { ...next } : undefined);
+    if (next) setDraftEditorOpen(true);
   };
 
   const clearDraft = () => {
@@ -64,6 +68,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     draftSourceRef.current = "voice";
     mentionedNamesRef.current = new Set();
     setDraftScores(undefined);
+    setDraftEditorOpen(false);
   };
 
   const unmentionedNote = (): string => {
@@ -168,7 +173,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   }, [microphone.problem, messages]);
 
   const cancelDraft = useCallback(() => {
-    clearDraft();
+    setDraftEditorOpen(false);
     setStatus({ phase: "idle", transcript: "", message: messagesRef.current.voice.roundCancelled });
   }, []);
 
@@ -176,17 +181,16 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     const scores = draftRef.current;
     if (!scores) return;
     const source = draftSourceRef.current;
+    if (onAddRound(scores, source) === false) return;
     clearDraft();
     setPhase("idle", messagesRef.current.voice.roundSaved, "");
-    onAddRound(scores, source);
   }, [onAddRound]);
 
   const updateDraftScore = useCallback((playerId: PlayerId, raw: string) => {
     if (!draftRef.current) return;
     if (raw === "" || raw === "-") return;
-    if (!/^-?\d+$/.test(raw)) return;
-    const score = Number.parseInt(raw, 10);
-    if (!Number.isSafeInteger(score)) return;
+    const score = parseRoundScore(raw);
+    if (score === null) return;
     const next = { ...draftRef.current, [playerId]: score };
     syncDraft(next);
     const playerName = game.players.find((player) => player.id === playerId)?.name;
@@ -198,7 +202,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     if (!draftRef.current) return;
     const current = draftRef.current[playerId] ?? 0;
     const score = current + delta;
-    if (!Number.isSafeInteger(score)) return;
+    if (!isRoundScore(score)) return;
     const next = { ...draftRef.current, [playerId]: score };
     syncDraft(next);
     const playerName = game.players.find((player) => player.id === playerId)?.name;
@@ -207,11 +211,14 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   }, [game.players]);
 
   const openManualDraft = useCallback(() => {
-    if (draftRef.current) return;
-    const initial: Record<PlayerId, number> = Object.fromEntries(game.players.map((player) => [player.id, 0]));
-    syncDraft(initial);
-    draftSourceRef.current = "manual";
-    mentionedNamesRef.current = new Set();
+    if (!draftRef.current) {
+      const initial: Record<PlayerId, number> = Object.fromEntries(game.players.map((player) => [player.id, 0]));
+      syncDraft(initial);
+      draftSourceRef.current = "manual";
+      mentionedNamesRef.current = new Set();
+    } else {
+      setDraftEditorOpen(true);
+    }
     setPhase("idle", messagesRef.current.voice.roundReady);
   }, [game.players]);
 
@@ -221,6 +228,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   return {
     status,
     draftScores,
+    draftEditorOpen,
     listening,
     busy,
     supported: supportsRecognition(),

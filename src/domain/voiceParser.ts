@@ -1,5 +1,6 @@
 import type { Locale } from "../i18n";
 import { getMessages } from "../i18n";
+import { isRoundScore } from "./scores";
 import type { Player, PlayerId } from "../types";
 import { normalizeSpeech, parseLocalizedNumber } from "./numbers";
 
@@ -105,6 +106,9 @@ function roundFrom(transcript: string, players: Player[], locale: Locale): GameV
     const score = parseLocalizedNumber(segment, locale);
     if (score === null) {
       return { type: "unknown", transcript, hint: messages.voice.missingScore(current.player.name) };
+    }
+    if (!isRoundScore(score)) {
+      return { type: "unknown", transcript, hint: messages.voice.roundLimit };
     }
     scores[current.player.id] = score;
   }

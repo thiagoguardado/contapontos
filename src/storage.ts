@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_ROUND_SCORE, MAX_TOTAL_SCORE } from "./domain/scores";
 import type { AppState } from "./types";
 
 export const STORAGE_KEY = "score-tracker:state:v1";
@@ -9,7 +10,7 @@ const RoundSchema = z.object({
   id: z.string(),
   createdAt: z.string(),
   source: z.enum(["voice", "manual"]),
-  scores: z.record(z.string(), z.number().int().safe()),
+  scores: z.record(z.string(), z.number().int().safe().refine((score) => Math.abs(score) <= MAX_ROUND_SCORE)),
 });
 const GameSchema = z.object({
   id: z.string(),
@@ -18,6 +19,17 @@ const GameSchema = z.object({
   status: z.enum(["active", "finished"]),
   players: z.array(PlayerSchema),
   rounds: z.array(RoundSchema),
+}).superRefine((game, context) => {
+  const totals = Object.fromEntries(game.players.map((player) => [player.id, 0]));
+  for (const round of game.rounds) {
+    for (const player of game.players) totals[player.id] += round.scores[player.id] ?? 0;
+  }
+  for (const player of game.players) {
+    if (!Number.isSafeInteger(totals[player.id]) || Math.abs(totals[player.id]) > MAX_TOTAL_SCORE) {
+      context.addIssue({ code: "custom", path: ["rounds"], message: "Total score exceeds the supported limit" });
+      break;
+    }
+  }
 });
 const StateSchema = z.object({ version: z.literal(1), games: z.array(GameSchema) });
 

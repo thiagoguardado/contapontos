@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import { loadState, saveState } from "./storage";
+import { canApplyRound } from "./domain/scores";
 import type { AppState, Game, PlayerId, Round } from "./types";
 
 type Action =
@@ -67,14 +68,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     storageHealthy,
     createGame,
     deleteGame: (gameId) => dispatch({ type: "delete-game", gameId }),
-    addRound: (gameId, scores, source) => update(gameId, (game) => ({
+    addRound: (gameId, scores, source) => update(gameId, (game) => canApplyRound(game, scores) ? ({
       ...game,
       rounds: [...game.rounds, { id: uniqueId(), createdAt: new Date().toISOString(), source, scores }],
-    })),
-    updateRound: (gameId, roundId, scores) => update(gameId, (game) => ({
+    }) : game),
+    updateRound: (gameId, roundId, scores) => update(gameId, (game) => canApplyRound(game, scores, roundId) ? ({
       ...game,
       rounds: game.rounds.map((round) => (round.id === roundId ? { ...round, scores } : round)),
-    })),
+    }) : game),
     deleteRound: (gameId, roundId) => update(gameId, (game) => ({
       ...game,
       rounds: game.rounds.filter((round) => round.id !== roundId),

@@ -48,14 +48,17 @@ export function normalizeSpeech(value: string): string {
 
 function digitNumber(normalized: string, negativeWords: string[]): number | null {
   const digitMatch = normalized.match(/(?:^|\s)(-?\d+)(?:\s|$)/);
-  if (!digitMatch) return null;
-  const parsed = Number(digitMatch[1]);
+  const groupedDigitMatch = normalized.match(/(?:^|\s)(-?\d{1,3}(?:\s\d{3})+)(?:\s|$)/);
+  const matchedDigits = groupedDigitMatch ?? digitMatch;
+  if (!matchedDigits) return null;
+  const digitText = matchedDigits[1].replace(/\s/g, "");
+  const parsed = Number(digitText);
   if (!Number.isSafeInteger(parsed)) return null;
 
-  const matchIndex = digitMatch.index ?? normalized.indexOf(digitMatch[1]);
+  const matchIndex = matchedDigits.index ?? normalized.indexOf(matchedDigits[1]);
   const beforeDigit = normalized.slice(0, matchIndex).trim();
   const tokensBefore = beforeDigit.split(" ").filter(Boolean);
-  const hasNegative = tokensBefore.some((token) => negativeWords.includes(token)) || digitMatch[1].startsWith("-");
+  const hasNegative = tokensBefore.some((token) => negativeWords.includes(token)) || digitText.startsWith("-");
   return hasNegative ? -Math.abs(parsed) : parsed;
 }
 
