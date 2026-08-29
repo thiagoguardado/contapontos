@@ -2,7 +2,7 @@ import type { Locale } from "../i18n";
 import { getMessages } from "../i18n";
 import { isRoundScore } from "./scores";
 import type { Player, PlayerId } from "../types";
-import { normalizeSpeech, parseLocalizedNumber } from "./numbers";
+import { normalizeSpeech, parseLocalizedNumber, parseLocalizedNumberCandidates, type LocalizedNumberCandidate } from "./numbers";
 
 export type GameVoiceCommand =
   | { type: "draft-round"; scores: Record<PlayerId, number>; omitted: Player[] }
@@ -10,12 +10,16 @@ export type GameVoiceCommand =
 
 const RESERVED_NAME_TOKENS: Record<Locale, Set<string>> = {
   en: new Set([
-    "and", "at", "change", "correct", "is", "minus", "negative", "point", "points",
-    "score", "set", "to", "with",
+    "and", "at", "change", "correct", "earned", "earn", "get", "got", "give", "gave", "has", "have", "is", "minus", "negative", "on", "point", "points", "received", "score", "scored", "scores", "set", "to", "with", "won", "win",
   ]),
   "pt-BR": new Set([
-    "com", "corrigir", "e", "eh", "fica", "menos", "negativo", "para", "ponto", "pontos",
+    "com", "conseguiu", "conseguir", "corrigir", "e", "eh", "fica", "ficou", "foi", "ganha", "ganhei", "ganhar", "ganhou", "marcar", "marcou", "menos", "negativo", "para", "ponto", "pontos", "recebeu", "receber", "somar", "somou",
   ]),
+};
+
+const FORWARD_CUE_TOKENS: Record<Locale, Set<string>> = {
+  en: new Set(["for", "to"]),
+  "pt-BR": new Set(["para", "pro", "pra"]),
 };
 
 function escapeRegExp(value: string): string {
@@ -39,7 +43,7 @@ function editDistance(left: string, right: string): number {
 }
 
 function scoreFollows(tokens: string[], nameIndex: number, locale: Locale): boolean {
-  for (let length = 1; length <= 4 && nameIndex + length < tokens.length; length += 1) {
+  for (let length = 1; length <= 6 && nameIndex + length < tokens.length; length += 1) {
     if (parseLocalizedNumber(tokens.slice(nameIndex + 1, nameIndex + length + 1).join(" "), locale) !== null) return true;
   }
   return false;
@@ -77,6 +81,51 @@ function canonicalizePlayerNames(transcript: string, players: Player[], locale: 
   }).join(" ");
 }
 
+function hasForwardCue(text: string, locale: Locale): boolean {
+  return normalizeSpeech(text)
+    .split(" ")
+    .some((token) => FORWARD_CUE_TOKENS[locale].has(token));
+}
+
+type PlayerOccurrence = { player: Player; name: string; start: number; end: number };
+
+type ScoreAssignment = { candidate: LocalizedNumberCandidate; index: number };
+
+function assignScores(
+  normalized: string,
+  occurrences: PlayerOccurrence[],
+  candidates: LocalizedNumberCandidate[],
+  locale: Locale,
+): Map<PlayerId, ScoreAssignment> {
+  const assignments = new Map<PlayerId, ScoreAssignment>();
+  const usedCandidates = new Set<number>();
+
+  for (let index = 0; index < occurrences.length; index += 1) {
+    const current = occurrences[index];
+    const previousEnd = occurrences[index - 1]?.end ?? 0;
+    const nextStart = occurrences[index + 1]?.start;
+    const before = candidates
+      .map((candidate, candidateIndex) => ({ candidate, candidateIndex }))
+      .filter(({ candidate, candidateIndex }) => candidate.end <= current.start && candidate.start >= previousEnd && !usedCandidates.has(candidateIndex));
+    const after = candidates
+      .map((candidate, candidateIndex) => ({ candidate, candidateIndex }))
+      .filter(({ candidate, candidateIndex }) => candidate.start >= current.end && (nextStart === undefined || candidate.end <= nextStart) && !usedCandidates.has(candidateIndex));
+
+    const explicitBefore = before
+      .filter(({ candidate }) => hasForwardCue(normalized.slice(candidate.end, current.start), locale))
+      .at(-1);
+    const afterCandidate = after.find(({ candidate }) => nextStart === undefined || !hasForwardCue(normalized.slice(candidate.end, nextStart), locale));
+    const selected = explicitBefore ?? afterCandidate ?? before.at(-1);
+
+    if (selected) {
+      assignments.set(current.player.id, { candidate: selected.candidate, index: selected.candidateIndex });
+      usedCandidates.add(selected.candidateIndex);
+    }
+  }
+
+  return assignments;
+}
+
 function roundFrom(transcript: string, players: Player[], locale: Locale): GameVoiceCommand | null {
   const normalized = canonicalizePlayerNames(transcript, players, locale);
   const messages = getMessages(locale);
@@ -93,24 +142,22 @@ function roundFrom(transcript: string, players: Player[], locale: Locale): GameV
   }
 
   const ordered = occurrences
-    .map(({ player, name, matches }) => ({ player, start: matches[0].index ?? 0, end: (matches[0].index ?? 0) + name.length }))
+    .map(({ player, name, matches }) => ({ player, name, start: matches[0].index ?? 0, end: (matches[0].index ?? 0) + name.length }))
     .sort((a, b) => a.start - b.start);
 
   if (ordered.length === 0) return null;
 
+  const assignments = assignScores(normalized, ordered, parseLocalizedNumberCandidates(normalized, locale), locale);
   const scores: Record<PlayerId, number> = Object.fromEntries(players.map((player) => [player.id, 0]));
-  for (let index = 0; index < ordered.length; index += 1) {
-    const current = ordered[index];
-    const next = ordered[index + 1];
-    const segment = normalized.slice(current.end, next?.start ?? normalized.length);
-    const score = parseLocalizedNumber(segment, locale);
-    if (score === null) {
+  for (const current of ordered) {
+    const assignment = assignments.get(current.player.id);
+    if (!assignment) {
       return { type: "unknown", transcript, hint: messages.voice.missingScore(current.player.name) };
     }
-    if (!isRoundScore(score)) {
+    if (!isRoundScore(assignment.candidate.value)) {
       return { type: "unknown", transcript, hint: messages.voice.roundLimit };
     }
-    scores[current.player.id] = score;
+    scores[current.player.id] = assignment.candidate.value;
   }
 
   const mentioned = new Set(ordered.map(({ player }) => player.id));

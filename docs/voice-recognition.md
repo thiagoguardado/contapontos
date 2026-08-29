@@ -8,6 +8,8 @@
 
 Cada toque cria uma sessão independente, mostra o resultado parcial e encerra a escuta quando a fala termina. Pontuações ditadas em toques sucessivos são mescladas no mesmo rascunho da rodada. / Each tap creates an independent session, displays interim results, and ends listening when speech finishes. Scores dictated in successive taps are merged into the same round draft.
 
+- O parser aceita nome antes ou depois da pontuação, números em algarismos ou por extenso e conectores naturais como “ganhou”, “fez”, “marcou”, “scored”, “got”, “earned”, “for” e “para”. / The parser accepts the name before or after the score, digits or number words, and natural connectors such as “ganhou”, “fez”, “marcou”, “scored”, “got”, “earned”, “for”, and “para”.
+
 ## Notas de implementação / Implementation notes
 
 - O idioma selecionado pela interface é passado ao reconhecimento como en-US ou pt-BR.

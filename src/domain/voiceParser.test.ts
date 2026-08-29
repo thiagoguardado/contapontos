@@ -74,6 +74,41 @@ describe("parseGameVoiceCommand", () => {
   });
 });
 
+
+describe("natural score phrases", () => {
+  const naturalPlayers: Player[] = [
+    { id: "fulano", name: "Fulano" },
+    { id: "ana", name: "Ana" },
+  ];
+
+  it.each([
+    ["Fulano ganhou 129 pontos", "pt-BR"],
+    ["Fulano fez cento e vinte e nove pontos", "pt-BR"],
+    ["Fulano marcou 129", "pt-BR"],
+    ["129 pontos para Fulano", "pt-BR"],
+    ["Fulano scored 129 points", "en"],
+    ["Fulano got one hundred twenty-nine points", "en"],
+    ["Fulano earned 129 points", "en"],
+    ["129 points for Fulano", "en"],
+    ["Give Fulano 129 points", "en"],
+  ] as const)("maps %s in %s to the named player", (transcript, locale) => {
+    expect(parseGameVoiceCommand(transcript, naturalPlayers, locale)).toMatchObject({
+      type: "draft-round",
+      scores: { fulano: 129, ana: 0 },
+    });
+  });
+
+  it("maps multiple players when each clause uses a different word order", () => {
+    expect(parseGameVoiceCommand("Fulano ganhou 129 pontos e Ana fez 7 pontos", naturalPlayers, "pt-BR")).toMatchObject({
+      type: "draft-round",
+      scores: { fulano: 129, ana: 7 },
+    });
+    expect(parseGameVoiceCommand("129 points for Fulano and Ana scored 7 points", naturalPlayers, "en")).toMatchObject({
+      type: "draft-round",
+      scores: { fulano: 129, ana: 7 },
+    });
+  });
+});
 describe("voice player setup", () => {
   it("splits English names with or without commas", () => {
     expect(parsePlayerNames("Thiago Mário Paula and Tomás", "en")).toEqual(["Thiago", "Mário", "Paula", "Tomás"]);

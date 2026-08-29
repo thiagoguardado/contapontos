@@ -22,6 +22,9 @@ Examples:
 - Alex ten, Sam seven
 - Alex ten, followed by Sam seven in a second turn
 
+- Natural phrases also work: Fulano scored 129 points, Fulano got one hundred twenty-nine points, or 129 points for Fulano.
+- You can mix the order and use one phrase per player; the draft still requires manual review and confirmation.
+
 Recognition uses the browser speech API. Availability and behavior depend on the browser and operating system. Technical implementation notes are in [docs/voice-recognition.md](docs/voice-recognition.md).
 
 ## Data and privacy

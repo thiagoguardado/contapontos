@@ -22,6 +22,9 @@ Exemplos:
 - Alex dez, Sam sete
 - Alex dez, seguido de Sam sete em um segundo toque
 
+- Frases naturais também funcionam: Fulano ganhou 129 pontos, Fulano fez cento e vinte e nove pontos ou 129 pontos para Fulano.
+- Você pode misturar a ordem e falar uma frase por jogador; o rascunho continua exigindo revisão e confirmação manual.
+
 O reconhecimento usa a API de voz do navegador; a disponibilidade e o comportamento dependem do navegador e do sistema operacional. As notas técnicas estão em [docs/voice-recognition.md](docs/voice-recognition.md).
 
 ## Dados e privacidade
