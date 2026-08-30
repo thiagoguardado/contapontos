@@ -1,3 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="ContaPontos">
-  <image href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAPMSURBVFhHxZd/TJRlHMDfcXQ87+vd7jzuB3dwnHACM4SiUBDQ8xAiKIu0ZBjlXH/QH7lwbp2ZsSkbKJsEWz9Wjf4pXc7NMWm4/qi1Zj/sD5dzzRYDcmnlhgWuWNjw054jW7x3He+h0LN9drv3++P5vM+7d3dfRdEti8ViU1V1h6ZpPZqmfaxpGreJ7NEjewohPPr95ixVVUNCiB/jNLkjCCF+kSL6faNLVdWIvmAROanfPBQnaVERQrRGN5fPfDGPPQFTZrM5oAghno8TXBKEEJ1S4B19YKkQQgxJgXP6gBGEEJSHaihdtx5VVWPiRpBvhaK/aASXdwWHX+njtz+uMvH797QfaMdqc8fkGSEpAXmnj2x9ggsXR2H8O2Yeq2O6rhYmx/jimy8Jh6tjauYjKYFA0MvkuVLgE/4c/pZr96zlUqiW6YkxOPUeF4qLcXuzYuoSYUhgsNcc/QxV5HKi087xLis3x59j+uZlbox9zeSjDUw9VM9weYjs5Znk5WkM9s3WzEdCgf3bBAMvm/l1wBT9Xlrs59NeF71tHq5/qDAzGGCyuprxxkauP7OTi2Uh7MIbFZg4ZeLE3jR2bxYxfQ0LHGsxM7LfxA8HUli1wkWwqJRr/YIjrT6O70tnpl/hp8oyrjRtZ7L2AU6v3Ygnt5BNxcu50pHCyEsm3txyGwJOTaPJo3L+wVQ2rMnhtb4V9Le4oU8h0uxnOJLCz/eXcLnlaW60tXGwoY43Xs8gXBjgfH0qNbbZHvq+hgVukSllMoKcfT+dLZtWMtBo5+jjLkaaFa5WhbjU0soexca2Gj9njrpYZgvOu/EtDAlIVNVPR6uf070O7jIXESlzM1y/jHdNHipMblLdhZx5y07bk9moqjem/r8wLCCxOoIMHfTw0SErd5fk4MjIx+7PZ93GLD47YuFYxIuwBmPqEpGUgMTizKNzRxZfdTv4IGJj6EUbZw+ns6/Jj9maG5M/H0kLSITIwuPJ54Wd2exqzsbpzkMIX0yeERYkMIuHt/e66N7ljBMzzoIErLYMnL4i2jdnsLvOR7p3FZrFE5NnhKQFNlRlUhVez+ryBrIKKsksqGBlSZjy8lIqSpKXSFrg4Xo/r3YE6N4ToOvZXLqeyuHQVj+92/2E1yT3QySRAqP6i4lxYHf6uHe1j6r7vFQW+SjK9WG1y3ffESc/IVNS4GScwFLx+VLPA3p65AkUyKOIE1wK6v6PqSiK/Dc+ZzqSz0OftIiMyoFojoCiKGlyUIiTfEeRdx5v839WWlpamUxa6LwQD9nr7wFo9pn/a/0F/kTRkqmLQC0AAAAASUVORK5CYII=" x="0" y="0" width="32" height="32"/>
+  <defs>
+    <linearGradient id="shell" x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#25272b"/><stop offset=".48" stop-color="#101114"/><stop offset="1" stop-color="#030405"/>
+    </linearGradient>
+    <linearGradient id="bubble" x1="9" y1="8" x2="23" y2="24" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#dfe1e4"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="1.1" stdDeviation=".8" flood-color="#000" flood-opacity=".65"/>
+    </filter>
+  </defs>
+  <path fill="url(#shell)" filter="url(#shadow)" d="M8 2.1h16A5.9 5.9 0 0 1 29.9 8v11.7a5.9 5.9 0 0 1-5.9 5.9h-7.3l-4.5 3.2 1.1-3.2H8a5.9 5.9 0 0 1-5.9-5.9V8A5.9 5.9 0 0 1 8 2.1Z"/>
+  <path fill="url(#bubble)" filter="url(#shadow)" d="M10.3 7.1h11.4a4.1 4.1 0 0 1 4.1 4.1v6.1a4.1 4.1 0 0 1-4.1 4.1h-6.1l-5.4 3.4 1.2-3.4h-1.1a4.1 4.1 0 0 1-4.1-4.1v-6.1a4.1 4.1 0 0 1 4.1-4.1Z"/>
+  <g fill="#08090b">
+    <circle cx="11.2" cy="11.6" r="1.35"/><circle cx="20.8" cy="11.6" r="1.35"/>
+    <circle cx="16" cy="15.3" r="1.35"/>
+    <circle cx="11.2" cy="19" r="1.35"/><circle cx="20.8" cy="19" r="1.35"/>
+  </g>
+  <g fill="#fff" opacity=".58">
+    <ellipse cx="10.7" cy="10.9" rx=".45" ry=".25"/><ellipse cx="20.3" cy="10.9" rx=".45" ry=".25"/>
+    <ellipse cx="15.5" cy="14.6" rx=".45" ry=".25"/><ellipse cx="10.7" cy="18.3" rx=".45" ry=".25"/><ellipse cx="20.3" cy="18.3" rx=".45" ry=".25"/>
+  </g>
 </svg>
