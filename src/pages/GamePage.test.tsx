@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -78,6 +78,22 @@ describe("GamePage finish behavior", () => {
     // After finishing, Share result should be visible on the Ranking panel
     const share = await screen.findByRole("button", { name: /Share result/i });
     expect(share).toBeTruthy();
+  });
+
+  it("renames the match from the header and persists the custom name", async () => {
+    const user = userEvent.setup();
+    renderGame();
+
+    await user.click(screen.getByRole("button", { name: "Edit match name" }));
+    const nameInput = screen.getByRole("textbox", { name: "Match name" });
+    await user.clear(nameInput);
+    await user.type(nameInput, "Friday card night");
+    await user.keyboard("{Enter}");
+
+    expect(screen.getByText("Friday card night", { exact: true })).toBeVisible();
+    await waitFor(() => {
+      expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}").games[0].name).toBe("Friday card night");
+    });
   });
 
   it("clears zero on focus and supports negative manual draft scores", async () => {

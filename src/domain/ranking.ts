@@ -46,6 +46,7 @@ export function shareText(game: Game, locale: Locale = "en"): string {
   });
   return [
     messages.share.heading,
+    ...(game.name ? [`🎯 ${game.name}`] : []),
     "",
     ...lines,
     "",

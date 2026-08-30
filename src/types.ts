@@ -14,6 +14,7 @@ export type Round = {
 
 export type Game = {
   id: string;
+  name?: string;
   startedAt: string;
   finishedAt?: string;
   status: "active" | "finished";

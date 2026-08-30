@@ -138,12 +138,13 @@ export default function HomePage() {
               const ranking = rankingFor(game, game.rounds, locale);
               const leader = game.rounds.length > 0 ? ranking[0] : undefined;
               const date = formatStartedAt(game.startedAt, locale, messages);
+              const title = game.name?.trim() || date;
               return (
                 <article className="game-card" key={game.id}>
                   <button className="game-card-main" onClick={() => openGame(game.id)}>
                     <span className="game-card-copy">
-                      <strong>{date}</strong>
-                      <small>{messages.home.gameSummary(game.players.length, game.rounds.length)}</small>
+                      <strong title={game.name ? game.name : undefined}>{title}</strong>
+                      <small>{game.name ? `${date} · ` : ""}{messages.home.gameSummary(game.players.length, game.rounds.length)}</small>
                       <span className="game-summary">
                         {game.status === "active" ? messages.home.inProgress : leader ? messages.home.winner(leader.player.name, leader.total) : messages.home.finishedNoRounds}
                       </span>

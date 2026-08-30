@@ -50,6 +50,24 @@ test("creates, scores, persists, and finishes a game", async ({ page }) => {
   await expect(page.getByRole("button", { name: /share result/i })).toBeVisible();
 });
 
+test("renames a match from the header and shows it in history", async ({ page }) => {
+  await page.getByRole("button", { name: /new match/i }).click();
+  await page.getByLabel("Player 1 name").fill("Ana");
+  await page.getByLabel("Player 2 name").fill("Bia");
+  await page.getByRole("button", { name: "Start match" }).click();
+
+  await page.getByRole("button", { name: "Edit match name" }).click();
+  const nameInput = page.getByRole("textbox", { name: "Match name" });
+  await nameInput.fill("Friday card night");
+  await nameInput.press("Enter");
+  await expect(page.getByText("Friday card night", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Home" }).click();
+  const card = page.locator(".game-card").first();
+  await expect(card.locator(".game-card-copy strong")).toHaveText("Friday card night");
+  await expect(card.locator(".game-card-copy small")).toContainText("2 players · 0 rounds");
+});
+
 test("edits and deletes rounds from history", async ({ page }) => {
   await page.getByRole("button", { name: /new match/i }).click();
   await page.getByLabel("Player 1 name").fill("Ana");

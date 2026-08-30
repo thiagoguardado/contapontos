@@ -14,6 +14,7 @@ const RoundSchema = z.object({
 });
 const GameSchema = z.object({
   id: z.string(),
+  name: z.string().trim().min(1).optional(),
   startedAt: z.string(),
   finishedAt: z.string().optional(),
   status: z.enum(["active", "finished"]),

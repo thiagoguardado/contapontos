@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { HelpButton, HelpModal } from "../components/HelpModal";
 import { canApplyRound, formatScore, parseRoundScore, SCORE_INPUT_MAX_LENGTH } from "../domain/scores";
@@ -248,13 +248,16 @@ export default function GamePage() {
   const { gameId } = useParams();
   const navigate = useNavigate();
   const { locale, messages } = useI18n();
-  const { state, addRound, updateRound, deleteRound, renamePlayer, addPlayer, removePlayer, reorderPlayers, finishGame } = useAppStore();
+  const { state, addRound, updateRound, deleteRound, renameGame, renamePlayer, addPlayer, removePlayer, reorderPlayers, finishGame } = useAppStore();
   const game = state.games.find((item) => item.id === gameId);
   const [panel, setPanel] = useState<Panel>("ranking");
   const [editingFinished, setEditingFinished] = useState(false);
   const [toast, setToast] = useState("");
   const [helpOpen, setHelpOpen] = useState(false);
   const [navScrolled, setNavScrolled] = useState(false);
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
+  const cancelNameEdit = useRef(false);
 
   const onAddRound = useCallback((scores: Record<PlayerId, number>, source: "voice" | "manual" = "voice"): boolean => {
     if (!game || !canApplyRound(game, scores)) {
@@ -296,6 +299,23 @@ export default function GamePage() {
 
   if (!game) return <Navigate to="/" replace />;
   const canEdit = game.status === "active" || editingFinished;
+  const gameDate = formatGameDate(game.startedAt, locale);
+  const gameTitle = game.name?.trim() || gameDate;
+
+  const startNameEditing = () => {
+    cancelNameEdit.current = false;
+    setNameDraft(game.name ?? "");
+    setEditingName(true);
+  };
+
+  const saveName = () => {
+    if (cancelNameEdit.current) {
+      cancelNameEdit.current = false;
+    } else {
+      renameGame(game.id, nameDraft);
+    }
+    setEditingName(false);
+  };
 
   const share = async () => {
     const text = shareText(game, locale);
@@ -323,7 +343,37 @@ export default function GamePage() {
     <main className={`game-page ${game.status === "finished" ? "finished" : ""}`}>
       <header className="game-topbar">
         <button className="text-action" onClick={() => navigate("/")}>{messages.common.home}</button>
-        <div className="game-title"><small>{game.status === "active" ? messages.game.active : messages.game.finalResult}</small><strong>{formatGameDate(game.startedAt, locale)}</strong></div>
+        <div className="game-title">
+          <small>
+            {game.status === "active" ? messages.game.active : messages.game.finalResult}
+            {game.name && <span className="game-date"> · {gameDate}</span>}
+          </small>
+          {editingName ? (
+            <input
+              className="game-name-input"
+              aria-label={messages.game.nameInputLabel}
+              autoFocus
+              value={nameDraft}
+              onChange={(event) => setNameDraft(event.target.value)}
+              onBlur={saveName}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  saveName();
+                }
+                if (event.key === "Escape") {
+                  cancelNameEdit.current = true;
+                  setEditingName(false);
+                }
+              }}
+            />
+          ) : (
+            <button className="game-name-button" type="button" aria-label={messages.game.editNameLabel} onClick={startNameEditing}>
+              <strong title={game.name ? game.name : undefined}>{gameTitle}</strong>
+              <span aria-hidden="true">✏️</span>
+            </button>
+          )}
+        </div>
         <div className="game-topbar-actions">
           <HelpButton onClick={() => setHelpOpen(true)} />
         </div>

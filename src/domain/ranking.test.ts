@@ -28,5 +28,6 @@ describe("ranking", () => {
     expect(shareText(game, "en")).toContain("1. Bia — 10 points");
     expect(rankingText(game, "pt-BR")).toContain("1. Ana — 10 pontos");
     expect(shareText(game, "pt-BR")).toContain("Resultado da Partida");
+    expect(shareText({ ...game, name: "Friday card night" }, "en")).toContain("🎯 Friday card night");
   });
 });

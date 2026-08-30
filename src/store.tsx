@@ -13,6 +13,7 @@ type StoreValue = {
   storageHealthy: boolean;
   createGame: (names: string[]) => string;
   deleteGame: (gameId: string) => void;
+  renameGame: (gameId: string, name: string) => void;
   addRound: (gameId: string, scores: Record<PlayerId, number>, source: Round["source"]) => void;
   updateRound: (gameId: string, roundId: string, scores: Record<PlayerId, number>) => void;
   deleteRound: (gameId: string, roundId: string) => void;
@@ -68,6 +69,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     storageHealthy,
     createGame,
     deleteGame: (gameId) => dispatch({ type: "delete-game", gameId }),
+    renameGame: (gameId, name) => update(gameId, (game) => ({
+      ...game,
+      name: name.trim() || undefined,
+    })),
     addRound: (gameId, scores, source) => update(gameId, (game) => canApplyRound(game, scores) ? ({
       ...game,
       rounds: [...game.rounds, { id: uniqueId(), createdAt: new Date().toISOString(), source, scores }],

@@ -320,8 +320,8 @@ html[data-theme="dark"] {
 .game-card-main { display: block; min-width: 0; padding: 14px 10px; border: 0; text-align: left; background: transparent; cursor: pointer; }
 .game-card-copy { display: block; min-width: 0; }
 .game-card-copy strong, .game-card-copy small, .game-summary { display: block; }
-.game-card-copy strong { margin-bottom: 4px; font-size: 1rem; font-weight: 850; }
-.game-card-copy small { color: var(--muted); font-size: 0.76rem; }
+.game-card-copy strong { margin-bottom: 4px; font-size: 1rem; font-weight: 850; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-card-copy small { overflow: hidden; color: var(--muted); font-size: 0.76rem; text-overflow: ellipsis; white-space: nowrap; }
 .game-summary { margin-top: 8px; font-size: 0.82rem; font-weight: 800; }
 .game-card > .text-action { margin-left: 8px; }
 
@@ -395,7 +395,12 @@ input::placeholder { color: var(--muted); opacity: 0.9; }
 .game-title { min-width: 0; text-align: center; }
 .game-title small, .game-title strong { display: block; }
 .game-title small { color: var(--muted); font-size: 0.65rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
-.game-title strong { margin-top: 4px; font-size: 0.86rem; }
+.game-date { letter-spacing: normal; text-transform: none; }
+.game-name-button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; min-width: 0; margin-top: 4px; padding: 0 4px; border: 0; border-radius: var(--radius-small); color: var(--ink); background: transparent; cursor: pointer; }
+.game-name-button strong { min-width: 0; overflow: hidden; font-size: 0.86rem; text-overflow: ellipsis; white-space: nowrap; }
+.game-name-button span { flex: 0 0 auto; font-size: 0.72rem; line-height: 1; opacity: 0.72; }
+.game-name-button:hover { background: var(--soft); }
+.game-name-input { box-sizing: border-box; width: min(100%, 220px); min-height: 27px; margin-top: 2px; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--radius-small); background: var(--soft); font-size: 0.86rem; font-weight: 850; text-align: center; }
 
 .scoreboard-shell {
   min-height: 100vh;
