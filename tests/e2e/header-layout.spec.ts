@@ -18,4 +18,11 @@ test("keeps the central header element aligned to the full viewport", async ({ p
   await page.getByLabel("Player 2 name").fill("Bia");
   await page.getByRole("button", { name: /start match|iniciar partida/i }).click();
   expectCentered(await page.locator(".game-topbar .game-title").boundingBox(), viewportWidth);
+
+  const toolbar = await page.locator(".ranking-toolbar").boundingBox();
+  const rankingList = await page.locator(".ranking-list").boundingBox();
+  expect(toolbar).not.toBeNull();
+  expect(rankingList).not.toBeNull();
+  expect(Math.abs(toolbar!.x - rankingList!.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(toolbar!.width - rankingList!.width)).toBeLessThanOrEqual(1);
 });

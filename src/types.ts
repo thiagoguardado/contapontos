@@ -1,4 +1,5 @@
 export type PlayerId = string;
+export type RankingOrder = "high-first" | "low-first";
 
 export type Player = {
   id: PlayerId;
@@ -18,6 +19,7 @@ export type Game = {
   startedAt: string;
   finishedAt?: string;
   status: "active" | "finished";
+  rankingOrder?: RankingOrder;
   players: Player[];
   rounds: Round[];
 };

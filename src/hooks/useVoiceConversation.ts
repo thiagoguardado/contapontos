@@ -12,10 +12,12 @@ type Options = {
 };
 
 /**
- * Tap-to-talk score dictation.
+ * Press-to-talk score dictation.
  *
- * Voice is used only to dictate names and scores. One tap starts a single
- * recognition turn that ends by itself when the user stops talking; every
+ * Voice is used only to dictate names and scores. Pressing starts a single
+ * recognition turn immediately; releasing does not cancel it. A second press
+ * finishes the current turn and starts a fresh capture as soon as the first
+ * one is released. The turn also ends by itself when the user stops talking; every
  * captured utterance is merged into the pending draft, so scores can be
  * dictated incrementally across several taps. Confirming, cancelling and all
  * other actions are manual. All feedback is visual — no text-to-speech.
@@ -28,6 +30,9 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   const microphone = useMicrophoneHealth();
 
   const sessionActive = useRef(false);
+  const restartRequested = useRef(false);
+  const mountedRef = useRef(true);
+  const toggleRef = useRef<() => void>(() => {});
   const draftRef = useRef<Record<PlayerId, number> | undefined>(undefined);
   const draftSourceRef = useRef<"voice" | "manual">("voice");
   const mentionedNamesRef = useRef<Set<string>>(new Set());
@@ -36,9 +41,14 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
 
-  useEffect(() => () => {
-    sessionActive.current = false;
-    stopAudio();
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      sessionActive.current = false;
+      restartRequested.current = false;
+      stopAudio();
+    };
   }, []);
 
   // Reset the conversation copy when the language changes while idle.
@@ -127,7 +137,8 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   const toggle = useCallback(() => {
     const phase = statusRef.current.phase;
     if (sessionActive.current) {
-      // Only an active capture can be stopped; parsing finishes on its own.
+      // Finish this turn, then start the next one after its promise settles.
+      restartRequested.current = true;
       if (phase === "starting" || phase === "listening") {
         finishListening();
         setPhase("parsing", messagesRef.current.voice.phase.parsing);
@@ -139,6 +150,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
       return;
     }
 
+    restartRequested.current = false;
     sessionActive.current = true;
     setPhase("starting", messagesRef.current.voice.startingMicrophone, "");
     void (async () => {
@@ -161,9 +173,14 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
       } finally {
         sessionActive.current = false;
         stopAudio();
+        if (restartRequested.current && mountedRef.current) {
+          restartRequested.current = false;
+          toggleRef.current();
+        }
       }
     })();
   }, [game, locale, onAddRound]);
+  toggleRef.current = toggle;
 
   useEffect(() => {
     if (!sessionActive.current) return;

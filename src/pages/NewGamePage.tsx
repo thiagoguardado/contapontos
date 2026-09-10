@@ -241,7 +241,16 @@ export default function NewGamePage() {
               aria-pressed={listening}
               aria-label={listening ? messages.setup.endConversation : messages.setup.tellPlayers}
               disabled={!supported}
-              onClick={toggleVoice}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.preventDefault();
+                toggleVoice();
+              }}
+              onKeyDown={(event) => {
+                if (event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
+                event.preventDefault();
+                toggleVoice();
+              }}
             >
               <strong aria-hidden="true">🎤</strong>
               <span className="sr-only">{listening ? messages.setup.endConversation : messages.setup.tellPlayers}</span>

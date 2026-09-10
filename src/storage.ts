@@ -18,6 +18,7 @@ const GameSchema = z.object({
   startedAt: z.string(),
   finishedAt: z.string().optional(),
   status: z.enum(["active", "finished"]),
+  rankingOrder: z.enum(["high-first", "low-first"]).default("high-first"),
   players: z.array(PlayerSchema),
   rounds: z.array(RoundSchema),
 }).superRefine((game, context) => {

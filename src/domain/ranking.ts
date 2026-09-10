@@ -12,9 +12,10 @@ export function totalsFor(game: Game, rounds: Round[] = game.rounds): Record<Pla
 
 export function rankingFor(game: Game, rounds: Round[] = game.rounds, locale: Locale = "en"): RankingEntry[] {
   const totals = totalsFor(game, rounds);
+  const order = game.rankingOrder ?? "high-first";
   const ordered = game.players
     .map((player) => ({ player, total: totals[player.id] }))
-    .sort((a, b) => b.total - a.total || a.player.name.localeCompare(b.player.name, locale, { sensitivity: "base" }));
+    .sort((a, b) => (order === "low-first" ? a.total - b.total : b.total - a.total) || a.player.name.localeCompare(b.player.name, locale, { sensitivity: "base" }));
 
   let previousTotal: number | undefined;
   let previousPosition = 0;

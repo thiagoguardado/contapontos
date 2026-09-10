@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Injects a deterministic fake SpeechRecognition so the tap-to-talk flow can be
-// exercised end-to-end without a microphone. Each tap consumes the transcript
+// Injects a deterministic fake SpeechRecognition so the press-to-talk flow can be
+// exercised end-to-end without a microphone. Each press consumes the transcript
 // stored in window.__nextTranscript at start time.
 const fakeRecognitionInit = `
   class FakeRecognition {
@@ -75,6 +75,19 @@ test("registers players by voice in setup, incrementally", async ({ page }) => {
   await page.getByRole("button", { name: "Start match" }).click();
   await expect(page.getByRole("button", { name: "Ranking" })).toHaveClass(/active/);
   await expect(page.getByText("Tomas")).toBeVisible();
+});
+
+test("starts voice capture on press before release", async ({ page }) => {
+  await page.evaluate(() => { (window as unknown as { __nextTranscript?: string }).__nextTranscript = "Alex ten"; });
+  const mic = page.locator(".voice-dock .main-mic");
+
+  await mic.dispatchEvent("pointerdown", { button: 0, pointerType: "touch" });
+  await expect(mic).toHaveAttribute("aria-pressed", "true");
+  await expect(mic).toHaveClass(/listening/);
+
+  await mic.dispatchEvent("pointerup", { button: 0, pointerType: "touch" });
+  await expect(mic).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByLabel("Alex score")).toHaveValue("10");
 });
 
 test("dictates scores in parts, edits the draft, and confirms", async ({ page }) => {

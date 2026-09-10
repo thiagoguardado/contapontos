@@ -98,6 +98,9 @@ const englishMessages = {
     players: "Players",
     roundCount: (count: number) => `${count} ${count === 1 ? "round" : "rounds"}`,
     currentRanking: "Current ranking",
+    rankingOrder: "Ranking order",
+    highestScoreWins: "High",
+    lowestScoreWins: "Low",
     leading: "In the lead",
     noRounds: "No rounds yet",
     noRoundsDescription: "Use 🎤 or Type.",
@@ -230,7 +233,7 @@ const portugueseMessages: Messages = {
   },
   game: {
     active: "Partida em andamento", finalResult: "Resultado final",
-    ranking: "Ranking", rounds: "Rodadas", players: "Jogadores", roundCount: (count) => `${count} ${count === 1 ? "rodada" : "rodadas"}`, currentRanking: "Ranking atual", leading: "Na liderança",
+    ranking: "Ranking", rounds: "Rodadas", players: "Jogadores", roundCount: (count) => `${count} ${count === 1 ? "rodada" : "rodadas"}`, currentRanking: "Ranking atual", rankingOrder: "Ordem do ranking", highestScoreWins: "Maior", lowestScoreWins: "Menor", leading: "Na liderança",
     noRounds: "Nenhuma rodada ainda", noRoundsDescription: "Use 🎤 ou Digitar.", editRoundLabel: (number) => `Editar rodada ${number}`,
     deleteRoundLabel: (number) => `Excluir rodada ${number}`, deleteRoundConfirm: (number) => `Excluir a rodada ${number}? O ranking será recalculado.`,
     playersNote: "Renomear mantém histórico.", playerNameLabel: (name) => `Nome de ${name}`,

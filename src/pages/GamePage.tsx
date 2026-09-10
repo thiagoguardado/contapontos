@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { HelpButton, HelpModal } from "../components/HelpModal";
+import { RankingOrderSelect } from "../components/RankingOrderSelect";
 import { canApplyRound, formatScore, parseRoundScore, SCORE_INPUT_MAX_LENGTH } from "../domain/scores";
 import { rankingFor, shareText } from "../domain/ranking";
 import { useTouchDragReorder } from "../hooks/useTouchDragReorder";
@@ -248,7 +249,7 @@ export default function GamePage() {
   const { gameId } = useParams();
   const navigate = useNavigate();
   const { locale, messages } = useI18n();
-  const { state, addRound, updateRound, deleteRound, renameGame, renamePlayer, addPlayer, removePlayer, reorderPlayers, finishGame } = useAppStore();
+  const { state, addRound, updateRound, deleteRound, renameGame, setRankingOrder, renamePlayer, addPlayer, removePlayer, reorderPlayers, finishGame } = useAppStore();
   const game = state.games.find((item) => item.id === gameId);
   const [panel, setPanel] = useState<Panel>("ranking");
   const [editingFinished, setEditingFinished] = useState(false);
@@ -402,7 +403,14 @@ export default function GamePage() {
           </div>
         </div>
 
-        {panel === "ranking" && <div className="ranking-list" aria-label={messages.game.currentRanking}>
+        {panel === "ranking" && <div className="ranking-panel">
+          <div className="ranking-toolbar">
+            <strong className="ranking-toolbar-title">{messages.game.currentRanking}</strong>
+            {game.status === "active" && (
+              <RankingOrderSelect value={game.rankingOrder ?? "high-first"} onChange={(order) => setRankingOrder(game.id, order)} />
+            )}
+          </div>
+          <div className="ranking-list" aria-label={messages.game.currentRanking}>
           {ranking.map(({ player, total, position }, index) => (
             <article className={`ranking-row ${index === 0 && game.rounds.length > 0 ? "leader" : ""}`} key={player.id}>
               <span className="rank-position">{index === 0 && game.rounds.length > 0 && <span className="leader-emoji" aria-hidden="true">🏆</span>}{ordinal(position, locale)}</span>
@@ -410,6 +418,7 @@ export default function GamePage() {
               <strong className="rank-score">{formatScore(total, locale)}</strong>
             </article>
           ))}
+          </div>
         </div>}
 
         {panel === "history" && <HistoryPanel game={game} canEdit={canEdit} updateRound={(roundId, scores) => updateRound(game.id, roundId, scores)} deleteRound={(roundId) => deleteRound(game.id, roundId)} />}
@@ -506,8 +515,17 @@ export default function GamePage() {
               className={`main-mic ${voice.listening ? "listening" : ""}`}
               aria-pressed={voice.listening}
               aria-label={voice.listening ? messages.game.stopVoice : messages.game.startVoice}
-              disabled={voice.busy && !voice.listening}
-              onClick={voice.toggle}
+              disabled={!voice.supported}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.preventDefault();
+                voice.toggle();
+              }}
+              onKeyDown={(event) => {
+                if (event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
+                event.preventDefault();
+                voice.toggle();
+              }}
             >
               <strong aria-hidden="true">🎤</strong>
               <span className="sr-only">{voice.listening ? messages.game.stopVoice : messages.game.startVoice}</span>

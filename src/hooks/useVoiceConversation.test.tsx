@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listenOnce } from "../speech";
+import { finishListening, listenOnce } from "../speech";
 import type { Game } from "../types";
 import { useVoiceConversation } from "./useVoiceConversation";
 
@@ -110,6 +110,34 @@ describe("useVoiceConversation", () => {
     await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 2 }));
     expect(vi.mocked(listenOnce)).toHaveBeenCalledTimes(2);
     expect(onAddRound).not.toHaveBeenCalled();
+  });
+
+  it("starts a new capture when pressed again before the current one settles", async () => {
+    let resolveFirst: (transcript: string) => void = () => {};
+    let resolveSecond: (transcript: string) => void = () => {};
+    vi.mocked(listenOnce)
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveSecond = resolve; }));
+    const { result } = setup();
+
+    act(() => result.current.toggle());
+    expect(listenOnce).toHaveBeenCalledTimes(1);
+
+    act(() => result.current.toggle());
+    expect(finishListening).toHaveBeenCalledTimes(1);
+    expect(listenOnce).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveFirst("Alex three");
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(listenOnce).toHaveBeenCalledTimes(2));
+
+    await act(async () => {
+      resolveSecond("Sam five");
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(result.current.draftScores).toEqual({ alex: 3, sam: 5 }));
   });
 
   it("treats non-dictation speech as unknown without changing the draft", async () => {

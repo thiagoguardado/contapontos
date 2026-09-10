@@ -99,6 +99,32 @@ test("persists a manual Portuguese language choice", async ({ page }) => {
   await expect(page.getByRole("button", { name: /nova partida/i })).toBeVisible();
 });
 
+test("changes ranking order for an active match and hides it after finishing", async ({ page }) => {
+  await page.getByRole("button", { name: /new match/i }).click();
+  await page.getByLabel("Player 1 name").fill("Ana");
+  await page.getByLabel("Player 2 name").fill("Bia");
+  await page.getByRole("button", { name: "Start match" }).click();
+
+  await expect(page.getByLabel("Ranking order")).toHaveValue("high-first");
+  await page.getByLabel("Ranking order").selectOption("low-first");
+  await page.reload();
+  await expect(page.getByLabel("Ranking order")).toHaveValue("low-first");
+
+  await page.getByRole("button", { name: "Type" }).click();
+  await page.getByLabel("Ana score").fill("4");
+  await page.getByLabel("Bia score").fill("9");
+  await page.getByRole("button", { name: "Confirm", exact: true }).click({ force: true });
+
+  await expect(page.locator(".ranking-row").first()).toContainText("Ana");
+  await expect(page.locator(".ranking-row").last()).toContainText("Bia");
+
+  await Promise.all([
+    page.waitForEvent("dialog").then((dialog) => dialog.accept()),
+    page.getByRole("button", { name: "Finish" }).click(),
+  ]);
+  await expect(page.getByLabel("Ranking order")).toHaveCount(0);
+});
+
 test("supports system, light, and persistent dark themes", async ({ page }) => {
   await expect(page.getByLabel("Theme")).toHaveValue("system");
 

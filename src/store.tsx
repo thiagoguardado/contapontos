@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import { loadState, saveState } from "./storage";
 import { canApplyRound } from "./domain/scores";
-import type { AppState, Game, PlayerId, Round } from "./types";
+import type { AppState, Game, PlayerId, RankingOrder, Round } from "./types";
 
 type Action =
   | { type: "add-game"; game: Game }
@@ -14,6 +14,7 @@ type StoreValue = {
   createGame: (names: string[]) => string;
   deleteGame: (gameId: string) => void;
   renameGame: (gameId: string, name: string) => void;
+  setRankingOrder: (gameId: string, order: RankingOrder) => void;
   addRound: (gameId: string, scores: Record<PlayerId, number>, source: Round["source"]) => void;
   updateRound: (gameId: string, roundId: string, scores: Record<PlayerId, number>) => void;
   deleteRound: (gameId: string, roundId: string) => void;
@@ -53,6 +54,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       id: startedAt,
       startedAt,
       status: "active",
+      rankingOrder: "high-first",
       players: names.map((name) => ({ id: uniqueId(), name: name.trim() })),
       rounds: [],
     };
@@ -73,6 +75,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...game,
       name: name.trim() || undefined,
     })),
+    setRankingOrder: (gameId, rankingOrder) => update(gameId, (game) => game.status === "active" ? ({
+      ...game,
+      rankingOrder,
+    }) : game),
     addRound: (gameId, scores, source) => update(gameId, (game) => canApplyRound(game, scores) ? ({
       ...game,
       rounds: [...game.rounds, { id: uniqueId(), createdAt: new Date().toISOString(), source, scores }],

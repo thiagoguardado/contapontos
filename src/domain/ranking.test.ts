@@ -23,6 +23,13 @@ describe("ranking", () => {
     ]);
   });
 
+  it("supports low scores winning while keeping the default highest-first", () => {
+    expect(rankingFor(game).map(({ player }) => player.name)).toEqual(["Ana", "Bia", "Caio"]);
+    expect(rankingFor({ ...game, rankingOrder: "low-first" }).map(({ player, position }) => [player.name, position])).toEqual([
+      ["Caio", 1], ["Ana", 2], ["Bia", 2],
+    ]);
+  });
+
   it("creates localized ranking and shareable text", () => {
     expect(rankingText(game, "en")).toContain("1. Ana — 10 points");
     expect(shareText(game, "en")).toContain("1. Bia — 10 points");
