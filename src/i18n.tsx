@@ -284,7 +284,9 @@ export function detectInitialLocale(languages: readonly string[] = [...navigator
     // The app still works when a browser blocks local storage.
   }
   if (SUPPORTED_LOCALES.includes(stored as Locale)) return stored as Locale;
-  return languages.some((language) => language.toLocaleLowerCase().startsWith("pt")) ? "pt-BR" : "en";
+  const currentLanguage = languages[0]?.toLocaleLowerCase();
+  if (currentLanguage?.startsWith("pt")) return "pt-BR";
+  return "en";
 }
 
 type I18nValue = {

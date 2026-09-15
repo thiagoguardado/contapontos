@@ -4,8 +4,12 @@ import { detectInitialLocale, LOCALE_STORAGE_KEY } from "./i18n";
 describe("locale selection", () => {
   beforeEach(() => window.localStorage.clear());
 
-  it("selects Portuguese from the browser language", () => {
+  it("selects Portuguese from the current browser language", () => {
     expect(detectInitialLocale(["pt-BR", "en-US"])).toBe("pt-BR");
+  });
+
+  it("uses the current browser language instead of a lower-priority locale", () => {
+    expect(detectInitialLocale(["en-US", "pt-BR"])).toBe("en");
   });
 
   it("falls back to English", () => {

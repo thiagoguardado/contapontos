@@ -1,46 +1,46 @@
 # ContaPontos
 
-[English version](README.en.md)
+[Portuguese version](README.pt-BR.md)
 
-ContaPontos é uma PWA mobile-first para marcar pontos em jogos de mesa, cartas e partidas entre amigos. O app funciona sem backend próprio, banco de dados, analytics ou armazenamento persistente de áudio.
+ContaPontos is a mobile-first PWA for keeping score in board games, card games, and matches with friends. It has no custom backend, database, analytics, or persistent audio storage.
 
-## Recursos
+## Features
 
-- cadastro e revisão de jogadores por toque e voz;
-- lançamento de rodadas em várias etapas, com rascunho editável;
-- edição manual, ranking com empates, desfazer e encerramento;
-- histórico de várias partidas salvo no dispositivo;
-- compartilhamento do resultado com fallback para clipboard;
-- PWA instalável, acesso offline e temas claro, escuro e sistema.
+- add and review players with tap-to-talk voice input;
+- dictate a round in multiple turns with an editable draft;
+- manual editing, tied rankings, undo, and finish controls;
+- multiple games stored on the device;
+- result sharing with a clipboard fallback;
+- installable PWA, offline access, and light, dark, and system themes.
 
-## Ditado de voz
+## Voice dictation
 
-A voz é usada para ditar nomes e pontuações. Todas as ações persistentes exigem confirmação manual.
+Voice is used to dictate names and scores. Every persistent action requires manual confirmation.
 
-Exemplos:
+Examples:
 
-- Alex dez, Sam sete
-- Alex dez, seguido de Sam sete em um segundo toque
+- Alex ten, Sam seven
+- Alex ten, followed by Sam seven in a second turn
 
-- Frases naturais também funcionam: Fulano ganhou 129 pontos, Fulano fez cento e vinte e nove pontos ou 129 pontos para Fulano.
-- Você pode misturar a ordem e falar uma frase por jogador; o rascunho continua exigindo revisão e confirmação manual.
+- Natural phrases also work: Fulano scored 129 points, Fulano got one hundred twenty-nine points, or 129 points for Fulano.
+- You can mix the order and use one phrase per player; the draft still requires manual review and confirmation.
 
-O reconhecimento usa a API de voz do navegador; a disponibilidade e o comportamento dependem do navegador e do sistema operacional. As notas técnicas estão em [docs/voice-recognition.md](docs/voice-recognition.md).
+Recognition uses the browser speech API. Availability and behavior depend on the browser and operating system. Technical implementation notes are in [docs/voice-recognition.md](docs/voice-recognition.md).
 
-## Dados e privacidade
+## Data and privacy
 
-As partidas ficam no localStorage do navegador, sob a chave score-tracker:state:v1. Preferências de idioma e tema ficam separadas. O app não envia nem persiste áudio por conta própria; o processamento do reconhecimento pode depender do provedor integrado ao navegador. Limpar os dados do site apaga partidas e preferências.
+Games are stored in the browser localStorage under the key score-tracker:state:v1. Language and theme preferences use separate keys. The app does not upload or persist audio itself, but speech processing may depend on the provider integrated into the browser. Clearing site data removes games and preferences.
 
-## Desenvolvimento
+## Development
 
-Requer Node.js 22 ou mais recente.
+Requires Node.js 22 or newer.
 
 ~~~bash
 npm ci
 npm run dev
 ~~~
 
-Validação local:
+Local validation:
 
 ~~~bash
 npm test
@@ -49,40 +49,40 @@ npx playwright install chromium
 npm run test:e2e
 ~~~
 
-O workflow em [.github/workflows/pages.yml](.github/workflows/pages.yml) executa os mesmos testes antes da publicação.
+The CI workflow in [.github/workflows/pages.yml](.github/workflows/pages.yml) runs the same checks before deployment.
 
-## Estrutura do projeto
+## Project structure
 
 ~~~text
-src/                    código da aplicação, páginas, domínio e testes unitários
-tests/e2e/              testes end-to-end com Playwright
-public/                 assets da PWA e favicons
-assets/                 arte fonte
-scripts/                validação e conversão de assets
-docs/                   notas de implementação
-.github/workflows/      CI/CD do GitHub Pages
+src/                    application code, pages, domain logic, and unit tests
+tests/e2e/              Playwright end-to-end tests
+public/                 PWA and favicon assets
+assets/                 source artwork
+scripts/                asset validation and conversion scripts
+docs/                   implementation notes
+.github/workflows/      GitHub Pages CI/CD
 ~~~
 
-O arquivo fonte dos ícones é assets/icon-source.png. No Windows, use scripts/check-source.ps1 e scripts/convert-source.ps1 para validar e regenerar os ícones rastreados.
+The source artwork is assets/icon-source.png. On Windows, use scripts/check-source.ps1 and scripts/convert-source.ps1 to validate and regenerate the tracked icons.
 
-## Publicação
+## Deployment
 
-Cada push para main executa os testes, gera o build e publica dist no GitHub Pages.
+Pushing to main runs tests, builds the app, and deploys dist to GitHub Pages.
 
 - GitHub Pages: https://thiagoguardado.github.io/contapontos/
 
-## Apoie o projeto
+## Support the project
 
-Se o ContaPontos foi útil:
+If ContaPontos was useful:
 
-- [Patrocine no GitHub Sponsors](https://github.com/sponsors/thiagoguardado)
-- [Compre um café via Buy Me a Coffee](https://buymeacoffee.com/thiagoguardado)
-- Apoie via Pix usando a chave aleatória:
+- [Sponsor on GitHub Sponsors](https://github.com/sponsors/thiagoguardado)
+- [Buy me a coffee](https://buymeacoffee.com/thiagoguardado)
+- Support via Pix using the random key:
 
 ~~~text
 c3786650-c84e-4fda-979f-bed9843ec978
 ~~~
 
-## Licença
+## License
 
-Distribuído sob a licença MIT. Consulte o arquivo [LICENSE](LICENSE) para obter mais informações.
+Distributed under the MIT License. See [LICENSE](LICENSE) for more information.

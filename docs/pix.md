@@ -1,18 +1,17 @@
-# Apoie via Pix
+# Support via Pix
 
-Você pode apoiar o desenvolvimento do ContaPontos usando a chave Pix abaixo.
+You can support ContaPontos development using the Pix key below.
 
-## Chave Pix
+## Pix key
 
 ~~~text
 c3786650-c84e-4fda-979f-bed9843ec978
 ~~~
 
-Esta é uma chave aleatória Pix. / This is a random Pix key.
+This is a random Pix key. The same key is also listed in the project [README](../README.md).
 
-## Support via Pix
+## Apoie via Pix
 
-You can support ContaPontos development using the Pix key above.
+Você pode apoiar o desenvolvimento do ContaPontos usando a chave Pix acima.
 
-The same key is also listed in the project [README](../README.md).
-
+A mesma chave também está listada no [README](../README.pt-BR.md) do projeto.
