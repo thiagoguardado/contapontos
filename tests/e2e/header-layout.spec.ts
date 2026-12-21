@@ -11,6 +11,9 @@ test("keeps the headers, match details, and ranking aligned across widths", asyn
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 
+  await expect(page.locator(".home-hero").getByRole("heading", { level: 1, name: "ContaPontos", exact: true })).toBeVisible();
+  await expect(page.locator(".home-header img")).toHaveJSProperty("naturalWidth", 192);
+
   const viewportWidth = page.viewportSize()!.width;
   await page.getByRole("link", { name: /new match/i }).click();
   expectCentered(await page.locator(".topbar > span").boundingBox(), viewportWidth);

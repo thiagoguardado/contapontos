@@ -4,6 +4,7 @@ import { HelpModal } from "../components/HelpModal";
 import { Icon, type IconName } from "../components/Icon";
 import { MicButton } from "../components/MicButton";
 import { PlayerOrderButtons } from "../components/PlayerOrderButtons";
+import { PreferenceFields } from "../components/PreferenceFields";
 import { RankingOrderSelect } from "../components/RankingOrderSelect";
 import { PlayerAvatar, ScoreEditor } from "../components/ScoreEditor";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
@@ -352,6 +353,7 @@ function Match({ game, actions }: { game: Game; actions: MatchActions }) {
       </div>
 
       {menu === "options" && <Sheet title={messages.home.matchOptions} onClose={closeMenu}>
+        <PreferenceFields />
         <div className="menu-list">
           <button className="menu-item" onClick={() => { setNameDraft(game.name ?? ""); setMenu("rename"); }}><Icon name="edit" />{messages.game.editNameLabel}</button>
           {active && <button className="menu-item" aria-haspopup="dialog" disabled={voice.busy} onClick={requestFinish}><Icon name="flag" />{messages.game.finish}</button>}

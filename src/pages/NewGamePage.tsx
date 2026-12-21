@@ -154,7 +154,7 @@ export default function NewGamePage() {
       <form className="setup-form" onSubmit={startManually}>
         <div className="setup-content">
           <div className="setup-heading">
-            <span className="tile-icon tile-green"><Icon name="players" size={24} /></span>
+            <span className="tile-icon tile-accent"><Icon name="players" size={24} /></span>
             <h1>{messages.setup.whoIsPlaying}</h1>
             <p>{messages.setup.setupHint}</p>
           </div>

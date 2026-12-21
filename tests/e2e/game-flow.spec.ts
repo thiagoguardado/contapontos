@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 test.use({ locale: "en-US" });
 
 test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 6, 15, 12));
   await page.goto("/");
 });
 
@@ -137,6 +138,104 @@ test("supports system, light, and persistent dark themes", async ({ page }) => {
   await expect(page.getByLabel("Theme")).toHaveValue("dark");
   await page.getByLabel("Theme").selectOption("light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
+test("applies the seasonal default for new visitors and announces it once", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.clock.setFixedTime(new Date(2026, 11, 21, 12));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
+  await expect(page.getByRole("heading", { name: "Christmas theme is active" })).toBeVisible();
+  await expect(page.getByText("Applied through January 6. Switch themes anytime.")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("score-tracker:theme"))).toBeNull();
+
+  await page.getByRole("button", { name: "Change theme" }).click();
+  await expect(page.getByRole("combobox", { name: "Theme", exact: true })).toHaveValue("seasonal");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
+  await expect(page.getByRole("heading", { name: "Christmas theme is active" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Use system theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("score-tracker:theme"))).toBe("system");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("heading", { name: "Christmas theme available" })).toHaveCount(0);
+});
+
+test("offers a temporary preview while preserving a saved theme across the end of the season", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("score-tracker:theme", "dark"));
+  await page.clock.setFixedTime(new Date(2026, 11, 21, 12));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByRole("heading", { name: "Christmas theme available" })).toBeVisible();
+  await page.getByRole("button", { name: "Try theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
+  await expect(page.getByRole("button", { name: "Revert theme" })).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
+  await expect(page.getByRole("heading", { name: "Trying the Christmas theme" })).toHaveCount(0);
+  await page.clock.setFixedTime(new Date(2027, 0, 7, 12));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("score-tracker:theme"))).toBe("dark");
+});
+
+test("keeps an explicit system preference and can revert a seasonal preview immediately", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.evaluate(() => localStorage.setItem("score-tracker:theme", "system"));
+  await page.clock.setFixedTime(new Date(2026, 11, 21, 12));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Try theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
+  await page.getByRole("button", { name: "Revert theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("heading", { name: "Christmas theme available" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("heading", { name: "Christmas theme available" })).toHaveCount(0);
+});
+
+test("changes language and Christmas theme from a match without losing pending scores", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await createMatch(page);
+  await addRound(page, "4", "6");
+  await page.getByRole("button", { name: "Add round" }).click();
+  await page.getByLabel("Ana score").fill("8");
+  await page.getByLabel("Bia score").fill("3");
+  await page.getByRole("button", { name: "Close" }).click();
+
+  await page.getByRole("button", { name: "Match options" }).click();
+  await page.getByLabel("Theme").selectOption("christmas");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 24, 47)");
+  await expect(page.getByRole("dialog")).toHaveCSS("background-color", "rgb(32, 41, 71)");
+  await expect(page.locator(".christmas-snow span").first()).toHaveCSS("animation-name", "christmas-snowfall");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".christmas-snow")).toHaveCSS("display", "none");
+
+  await page.getByLabel("Language").selectOption("pt-BR");
+  await expect(page.getByRole("dialog")).toHaveAccessibleName("Opções da partida");
+  await page.getByRole("button", { name: "Fechar", exact: true }).click();
+  await page.getByRole("button", { name: "Retomar rodada" }).click();
+  await expect(page.getByLabel("Pontos de Ana")).toHaveValue("8");
+  await expect(page.getByLabel("Pontos de Bia")).toHaveValue("3");
+  await page.getByRole("button", { name: "Confirmar rodada" }).click();
+  await expect(page.locator(".rank-score")).toHaveText(["12", "9"]);
+  const addRoundButton = page.getByRole("button", { name: "Adicionar rodada" });
+  await expect(addRoundButton).toHaveCSS("background-color", "rgb(150, 62, 76)");
+  await expect(addRoundButton).toHaveCSS("content", "none", { pseudo: "before" });
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
+  await expect(page.locator(".rank-score")).toHaveText(["12", "9"]);
+  await page.getByRole("button", { name: "Opções da partida" }).click();
+  await expect(page.getByLabel("Idioma")).toHaveValue("pt-BR");
+  await page.getByLabel("Tema").selectOption("light");
+  await expect(page.locator(".christmas-snow")).toHaveCount(0);
 });
 
 test("keeps score controls touch-sized while allowing pinch zoom", async ({ page }) => {

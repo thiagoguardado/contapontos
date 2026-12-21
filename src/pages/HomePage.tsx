@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { HelpButton, HelpModal } from "../components/HelpModal";
 import { Icon } from "../components/Icon";
-import { LanguageSelect } from "../components/LanguageSelect";
+import { PreferenceFields } from "../components/PreferenceFields";
+import { SeasonalThemeNotice } from "../components/SeasonalThemeNotice";
 import { ConfirmSheet, Sheet } from "../components/Sheet";
-import { ThemeSelect } from "../components/ThemeSelect";
 import { rankingFor } from "../domain/ranking";
 import { useI18n, type Locale, type Messages } from "../i18n";
 import { useAppStore } from "../store";
@@ -77,7 +77,7 @@ export default function HomePage() {
     return (
       <article className={`game-card ${featured ? "featured-game" : ""}`} key={game.id}>
         <Link className="game-card-main" to={gamePath(game.id)}>
-          <span className={`tile-icon ${active ? "tile-green" : "tile-peach"}`}><Icon name={active ? "dice" : "trophy"} /></span>
+          <span className={`tile-icon ${active ? "tile-accent" : "tile-warm"}`}><Icon name={active ? "dice" : "trophy"} /></span>
           <span className="game-card-copy">
             <strong>{title}</strong>
             <small>{game.name ? `${date} · ` : ""}{messages.home.gameSummary(game.players.length, game.rounds.length)}</small>
@@ -93,7 +93,7 @@ export default function HomePage() {
   return (
     <main className="page home-page">
       <header className="home-header">
-        <h1 className="brand"><span className="brand-mark"><Icon name="dice" size={24} /></span>{messages.meta.title}</h1>
+        <img className="home-app-icon" src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={52} height={52} />
         <div className="header-actions">
           <HelpButton onClick={() => setMenu("help")} />
           <button className="icon-button" aria-label={messages.common.settings} onClick={() => setMenu("settings")}><Icon name="settings" /></button>
@@ -102,7 +102,7 @@ export default function HomePage() {
       <HelpModal open={menu === "help"} onClose={() => setMenu(null)} />
       {menu === "settings" && (
         <Sheet title={messages.common.settings} onClose={() => setMenu(null)}>
-          <div className="settings-fields"><LanguageSelect /><ThemeSelect /></div>
+          <PreferenceFields />
           <div className="menu-list">
             <button className="menu-item" onClick={() => void shareApp()}><Icon name="share" />{messages.footer.share} {messages.meta.title}</button>
             <a className="menu-item" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><Icon name="coffee" />{messages.footer.donate}</a>
@@ -127,7 +127,7 @@ export default function HomePage() {
       <section className="home-hero" aria-labelledby="hero-title">
         <div className="hero-dice" aria-hidden="true" />
         <div className="hero-copy">
-          <h2 id="hero-title">{messages.home.heroTitle}<span>.</span></h2>
+          <h1 id="hero-title">{messages.meta.title}</h1>
           <p>{messages.home.tagline}</p>
         </div>
         <Link className="new-game-card" to="/games/new">
@@ -136,6 +136,8 @@ export default function HomePage() {
           <Icon name="arrow" />
         </Link>
       </section>
+
+      <SeasonalThemeNotice onOpenSettings={() => setMenu("settings")} />
 
       {current && (
         <section className="home-section" aria-labelledby="resume-title">

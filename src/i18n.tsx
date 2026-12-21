@@ -19,6 +19,7 @@ const englishMessages = {
     system: "System",
     light: "Light",
     dark: "Dark",
+    christmas: "Christmas",
     english: "English",
     portuguese: "Português",
     close: "Close",
@@ -40,8 +41,7 @@ const englishMessages = {
     moveDown: "Move down",
   },
   home: {
-    heroTitle: "Tabletop scoreboard",
-    tagline: "Track rounds by voice or by hand.",
+    tagline: "Keep score in tabletop games by voice or by hand.",
     resume: "Resume match",
     matchOptions: "Match options",
     tie: (total: number) => `Tied at ${formatScore(total, "en")}`,
@@ -59,6 +59,14 @@ const englishMessages = {
     deleteGameConfirm: "Delete this match and all of its rounds? This cannot be undone.",
     deleteGameLabel: (date: string) => `Delete match from ${date}`,
     todayAt: (time: string) => `Today, ${time}`,
+  },
+  seasonal: {
+    temporary: (theme: string) => `${theme} (seasonal)`,
+    dismiss: "Dismiss theme notice",
+    useSystem: "Use system theme",
+    automatic: { title: (theme: string) => `${theme} theme is active`, description: (date: string) => `Applied through ${date}. Switch themes anytime.`, action: "Change theme" },
+    available: { title: (theme: string) => `${theme} theme available`, description: (date: string) => `Try it through ${date}. Your usual theme comes back afterward.`, action: "Try theme" },
+    trial: { title: (theme: string) => `Trying the ${theme} theme`, description: (date: string) => `Your usual theme comes back after ${date}.`, action: "Revert theme" },
   },
   footer: {
     developedBy: "Crafted with ♡ by Thiago Guardado",
@@ -226,15 +234,23 @@ const englishMessages = {
 
 const portugueseMessages: Messages = {
   meta: { title: "ContaPontos", description: "Marque pontos por voz ou digitando em jogos de mesa e baralho." },
-  common: { language: "Idioma", theme: "Tema", system: "Sistema", light: "Claro", dark: "Escuro", english: "English", portuguese: "Português", close: "Fechar", back: "Voltar", home: "Início", cancel: "Cancelar", confirm: "Confirmar", add: "Adicionar", edit: "Editar", delete: "Excluir", manual: "Manual", byVoice: "Por voz", help: "Ajuda", gotIt: "Entendi", settings: "Configurações", reorder: "Reordenar jogadores", done: "Concluir", moveUp: "Mover para cima", moveDown: "Mover para baixo" },
+  common: { language: "Idioma", theme: "Tema", system: "Sistema", light: "Claro", dark: "Escuro", christmas: "Natal", english: "English", portuguese: "Português", close: "Fechar", back: "Voltar", home: "Início", cancel: "Cancelar", confirm: "Confirmar", add: "Adicionar", edit: "Editar", delete: "Excluir", manual: "Manual", byVoice: "Por voz", help: "Ajuda", gotIt: "Entendi", settings: "Configurações", reorder: "Reordenar jogadores", done: "Concluir", moveUp: "Mover para cima", moveDown: "Mover para baixo" },
   home: {
-    heroTitle: "Placar de mesa", tagline: "Marque pontos por voz ou digitando.", newGame: "Nova partida", newGameSubtitle: "Cadastre os jogadores", savedOnDevice: "Salvo neste aparelho", history: "Histórico",
+    tagline: "Marque pontos em jogos de mesa por voz ou digitando.", newGame: "Nova partida", newGameSubtitle: "Cadastre os jogadores", savedOnDevice: "Salvo neste aparelho", history: "Histórico",
     resume: "Retomar partida", matchOptions: "Opções da partida", tie: (total) => `Empate com ${formatScore(total, "pt-BR")} pontos`,
     firstGame: "Suas partidas ficam aqui", emptyDescription: "Comece uma partida para marcar os pontos de cada rodada.",
     storageError: "Não foi possível salvar neste aparelho. Verifique o espaço e as permissões do navegador.", inProgress: "Em andamento", finishedNoRounds: "Finalizado sem rodadas",
     winner: (name, total) => `${name} venceu com ${formatScore(total, "pt-BR")}`,
     gameSummary: (players, rounds) => `${players} ${players === 1 ? "jogador" : "jogadores"} · ${rounds} ${rounds === 1 ? "rodada" : "rodadas"}`,
     deleteGameConfirm: "Excluir esta partida e todas as suas rodadas? Essa ação não pode ser desfeita.", deleteGameLabel: (date) => `Excluir partida de ${date}`, todayAt: (time) => `Hoje, ${time}`,
+  },
+  seasonal: {
+    temporary: (theme) => `${theme} (temporário)`,
+    dismiss: "Fechar aviso de tema",
+    useSystem: "Usar tema do sistema",
+    automatic: { title: (theme) => `Tema ${theme} ativado`, description: (date) => `Aplicado até ${date}. Você pode trocar o tema quando quiser.`, action: "Trocar tema" },
+    available: { title: (theme) => `Tema ${theme} disponível`, description: (date) => `Experimente até ${date}. Depois, seu tema habitual volta.`, action: "Experimentar tema" },
+    trial: { title: (theme) => `Experimentando o tema ${theme}`, description: (date) => `Seu tema habitual volta depois de ${date}.`, action: "Reverter tema" },
   },
   footer: {
     developedBy: "Feito com ♡ por Thiago Guardado",

@@ -41,6 +41,9 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   statusRef.current = status;
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
+  const localeRef = useRef(locale);
+  localeRef.current = locale;
+  const previousLocale = useRef(locale);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -52,15 +55,15 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     };
   }, []);
 
-  // Reset the conversation copy when the language changes while idle.
+  // Changing the language updates the status without discarding pending scores.
   useEffect(() => {
+    if (previousLocale.current === locale) return;
+    previousLocale.current = locale;
     if (sessionActive.current) return;
-    draftRef.current = undefined;
-    mentionedNamesRef.current = new Set();
-    setDraftScores(undefined);
-    setDraftEditorOpen(false);
-    setStatus({ phase: "idle", transcript: "", message: messages.voice.idleMessage });
-  }, [locale, messages]);
+    const { idleMessage, roundReady, draftPaused } = messages.voice;
+    const message = draftRef.current ? (draftEditorOpen ? roundReady : draftPaused) : idleMessage;
+    setStatus({ phase: "idle", transcript: "", message });
+  }, [locale, messages, draftEditorOpen]);
 
   const setPhase = (phase: VoicePhase, message: string, transcript = statusRef.current.transcript) => {
     const next: VoiceStatus = { phase, message, transcript };
@@ -85,8 +88,9 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   const unmentionedNote = (): string => {
     const unmentioned = game.players.filter((player) => !mentionedNamesRef.current.has(player.name)).map((player) => player.name);
     if (unmentioned.length === 0) return "";
-    const joinedNames = new Intl.ListFormat(locale, { style: "long", type: "conjunction" }).format(unmentioned);
-    return (unmentioned.length === 1 ? messages.voice.omittedOne(joinedNames) : messages.voice.omittedMany(joinedNames)).trim();
+    const joinedNames = new Intl.ListFormat(localeRef.current, { style: "long", type: "conjunction" }).format(unmentioned);
+    const { omittedOne, omittedMany } = messagesRef.current.voice;
+    return unmentioned.length === 1 ? omittedOne(joinedNames) : omittedMany(joinedNames);
   };
 
   const markMentioned = (names: string[]) => {
@@ -94,14 +98,12 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   };
 
   const friendlyError = (code: string): string => {
-    if (code.includes("not-allowed") || code.includes("service-not-allowed")) return messages.voice.microphonePermissionDiagnostic(code);
-    if (code.includes("unavailable")) return messages.voice.unavailableBrowser;
-    if (code.includes("audio-capture")) return messages.voice.microphoneInterrupted;
-    if (code.includes("network")) return messages.voice.failedSafelyDiagnostic(code);
-    if (code.includes("language-not-supported")) return messages.voice.failedSafelyDiagnostic(code);
-    if (code.includes("microphone-interrupted")) return messages.voice.microphoneInterrupted;
-    if (code.includes("no-speech") || code.includes("timed-out")) return messages.voice.noVoice;
-    return messages.voice.failedSafelyDiagnostic(code);
+    const copy = messagesRef.current.voice;
+    if (code.includes("not-allowed") || code.includes("service-not-allowed")) return copy.microphonePermissionDiagnostic(code);
+    if (code.includes("unavailable")) return copy.unavailableBrowser;
+    if (code.includes("audio-capture") || code.includes("microphone-interrupted")) return copy.microphoneInterrupted;
+    if (code.includes("no-speech") || code.includes("timed-out")) return copy.noVoice;
+    return copy.failedSafelyDiagnostic(code);
   };
 
   const handleTranscript = (transcript: string) => {
@@ -109,7 +111,8 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     const currentDraft = draftRef.current;
 
     if (command.type === "unknown") {
-      setPhase("idle", command.hint ?? messagesRef.current.voice.unknownGeneral);
+      const hint = locale === localeRef.current ? command.hint : undefined;
+      setPhase("idle", hint ?? messagesRef.current.voice.unknownGeneral);
       return;
     }
 

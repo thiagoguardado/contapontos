@@ -1,64 +1,115 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { ChristmasSnow } from "./themes/ChristmasSnow";
+import { useThemeSeason, type ThemeSeason } from "./themes/seasonal";
 
-export type ThemePreference = "system" | "light" | "dark";
-export type ResolvedTheme = "light" | "dark";
+const themes = {
+  light: { colorScheme: "light", themeColor: "#f7f7ed", Decoration: null },
+  dark: { colorScheme: "dark", themeColor: "#15201b", Decoration: null },
+  christmas: { colorScheme: "dark", themeColor: "#11182f", Decoration: ChristmasSnow },
+} as const;
+
+export type ResolvedTheme = keyof typeof themes;
+export type ThemePreference = "system" | ResolvedTheme;
 
 export const THEME_STORAGE_KEY = "score-tracker:theme";
-export const THEME_PREFERENCES: ThemePreference[] = ["system", "light", "dark"];
+const SEASONAL_TRIAL_KEY = "score-tracker:seasonal-theme-trial";
+export const THEME_PREFERENCES: readonly ThemePreference[] = ["system", ...Object.keys(themes) as ResolvedTheme[]];
 
-export function detectInitialTheme(): ThemePreference {
+function readStoredValue(key: string): string | null {
   try {
-    const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (THEME_PREFERENCES.includes(stored as ThemePreference)) return stored as ThemePreference;
+    return window.localStorage.getItem(key);
   } catch {
-    // The system preference remains available when browser storage is blocked.
+    return null;
   }
-  return "system";
 }
 
-export function resolveTheme(preference: ThemePreference): ResolvedTheme {
+function storeValue(key: string, value: string | null): void {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    // The selection still applies for the current session.
+  }
+}
+
+export function readThemePreference(): ThemePreference | null {
+  const stored = readStoredValue(THEME_STORAGE_KEY);
+  return THEME_PREFERENCES.find((preference) => preference === stored) ?? null;
+}
+
+export function resolveTheme(preference: ThemePreference, media = window.matchMedia?.("(prefers-color-scheme: dark)")): ResolvedTheme {
   if (preference !== "system") return preference;
-  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return media?.matches ? "dark" : "light";
 }
 
 type ThemeValue = {
   theme: ThemePreference;
   resolvedTheme: ResolvedTheme;
   setTheme: (theme: ThemePreference) => void;
+  season: ThemeSeason | null;
+  seasonalMode: "automatic" | "trial" | null;
+  trySeasonalTheme: () => void;
+  revertSeasonalTheme: () => void;
 };
 
 const ThemeContext = createContext<ThemeValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemePreference>(detectInitialTheme);
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolveTheme(theme));
+  const [preference, setPreference] = useState(readThemePreference);
+  const [trial, setTrial] = useState(() => readStoredValue(SEASONAL_TRIAL_KEY));
+  const season = useThemeSeason();
+  const theme = preference ?? "system";
+  const seasonalMode: ThemeValue["seasonalMode"] = !season ? null : preference === null ? "automatic"
+    : trial === season.id && preference !== season.theme ? "trial" : null;
+  const effectiveTheme = season && seasonalMode ? season.theme : theme;
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolveTheme(effectiveTheme));
 
   const setTheme = useCallback((nextTheme: ThemePreference) => {
-    setThemeState(nextTheme);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch {
-      // Keep the in-memory choice for this session when storage is unavailable.
-    }
+    setPreference(nextTheme);
+    setTrial(null);
+    storeValue(THEME_STORAGE_KEY, nextTheme);
+    storeValue(SEASONAL_TRIAL_KEY, null);
   }, []);
+
+  const trySeasonalTheme = useCallback(() => {
+    if (!season || preference === null || preference === season.theme) return;
+    setTrial(season.id);
+    storeValue(SEASONAL_TRIAL_KEY, season.id);
+  }, [preference, season]);
+
+  const revertSeasonalTheme = useCallback(() => {
+    if (seasonalMode === "automatic") setTheme("system");
+    if (seasonalMode === "trial") {
+      setTrial(null);
+      storeValue(SEASONAL_TRIAL_KEY, null);
+    }
+  }, [seasonalMode, setTheme]);
 
   useLayoutEffect(() => {
     const media = window.matchMedia?.("(prefers-color-scheme: dark)");
     const apply = () => {
-      const nextResolved = theme === "system" && media?.matches ? "dark" : theme === "dark" ? "dark" : "light";
+      const nextResolved = resolveTheme(effectiveTheme, media);
+      const { colorScheme, themeColor } = themes[nextResolved];
       setResolvedTheme(nextResolved);
       document.documentElement.dataset.theme = nextResolved;
-      document.documentElement.style.colorScheme = nextResolved;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", nextResolved === "dark" ? "#15201b" : "#f7f7ed");
+      document.documentElement.style.colorScheme = colorScheme;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
     };
 
     apply();
-    if (theme === "system") media?.addEventListener?.("change", apply);
+    if (effectiveTheme === "system") media?.addEventListener?.("change", apply);
     return () => media?.removeEventListener?.("change", apply);
-  }, [theme]);
+  }, [effectiveTheme]);
 
-  const value = useMemo(() => ({ theme, resolvedTheme, setTheme }), [theme, resolvedTheme, setTheme]);
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  const value = useMemo(() => ({ theme, resolvedTheme, setTheme, season, seasonalMode, trySeasonalTheme, revertSeasonalTheme }),
+    [theme, resolvedTheme, setTheme, season, seasonalMode, trySeasonalTheme, revertSeasonalTheme]);
+  const { Decoration } = themes[resolvedTheme];
+  return (
+    <ThemeContext.Provider value={value}>
+      {Decoration && <Decoration />}
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme(): ThemeValue {

@@ -1,18 +1,26 @@
 import { useI18n } from "../i18n";
-import { useTheme, type ThemePreference } from "../theme";
+import { THEME_PREFERENCES, useTheme } from "../theme";
 
 export function ThemeSelect() {
   const { messages } = useI18n();
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, season, seasonalMode, revertSeasonalTheme } = useTheme();
+  const temporaryTheme = season && seasonalMode ? season.theme : null;
   return (
-    <label className="theme-select">
-      <span>{messages.common.theme}</span>
-      <select aria-label={messages.common.theme} value={theme} onChange={(event) => setTheme(event.target.value as ThemePreference)}>
-        <option value="system">{messages.common.system}</option>
-        <option value="light">{messages.common.light}</option>
-        <option value="dark">{messages.common.dark}</option>
-      </select>
-    </label>
+    <>
+      <label className="theme-select">
+        <span>{messages.common.theme}</span>
+        <select aria-label={messages.common.theme} value={temporaryTheme ? "seasonal" : theme} onChange={(event) => {
+          const preference = THEME_PREFERENCES.find((value) => value === event.target.value);
+          if (preference) setTheme(preference);
+        }}>
+          {temporaryTheme && <option value="seasonal" disabled>{messages.seasonal.temporary(messages.common[temporaryTheme])}</option>}
+          {THEME_PREFERENCES.map((preference) => <option key={preference} value={preference}>{messages.common[preference]}</option>)}
+        </select>
+      </label>
+      {temporaryTheme && <button className="text-button theme-revert" onClick={revertSeasonalTheme}>
+        {seasonalMode === "trial" ? messages.seasonal.trial.action : messages.seasonal.useSystem}
+      </button>}
+    </>
   );
 }
 
