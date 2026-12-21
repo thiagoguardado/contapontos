@@ -11,7 +11,7 @@ type Action =
 type StoreValue = {
   state: AppState;
   storageHealthy: boolean;
-  createGame: (names: string[]) => string;
+  createGame: (names: string[], name?: string) => string;
   deleteGame: (gameId: string) => void;
   renameGame: (gameId: string, name: string) => void;
   setRankingOrder: (gameId: string, order: RankingOrder) => void;
@@ -48,12 +48,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setStorageHealthy(saveState(state));
   }, [state]);
 
-  const createGame = useCallback((names: string[]) => {
+  const createGame = useCallback((names: string[], name?: string) => {
     const startedAt = new Date().toISOString();
     const game: Game = {
       id: startedAt,
       startedAt,
       status: "active",
+      name: name?.trim() || undefined,
       rankingOrder: "high-first",
       players: names.map((name) => ({ id: uniqueId(), name: name.trim() })),
       rounds: [],

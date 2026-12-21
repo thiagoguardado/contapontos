@@ -1,195 +1,167 @@
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { HelpButton, HelpModal } from "../components/HelpModal";
+import { Icon } from "../components/Icon";
 import { LanguageSelect } from "../components/LanguageSelect";
+import { ConfirmSheet, Sheet } from "../components/Sheet";
 import { ThemeSelect } from "../components/ThemeSelect";
 import { rankingFor } from "../domain/ranking";
 import { useI18n, type Locale, type Messages } from "../i18n";
 import { useAppStore } from "../store";
-import { ensureVoicePermissions, releaseMicrophoneCapture } from "../speech";
+import type { Game } from "../types";
 
 function formatStartedAt(value: string, locale: Locale, messages: Messages): string {
   const date = new Date(value);
-  const today = new Date();
-  const sameDay = date.toDateString() === today.toDateString();
   const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(date);
-  if (sameDay) return messages.home.todayAt(time);
+  if (date.toDateString() === new Date().toDateString()) return messages.home.todayAt(time);
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
+function gamePath(id: string) {
+  return `/games/${encodeURIComponent(id)}`;
+}
+
 export default function HomePage() {
-  const navigate = useNavigate();
   const { locale, messages } = useI18n();
   const { state, deleteGame, storageHealthy } = useAppStore();
   const games = [...state.games].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
-  const [pixCopied, setPixCopied] = useState(false);
-  const [shareStatus, setShareStatus] = useState<"idle" | "copied" | "failed">("idle");
-  const [helpOpen, setHelpOpen] = useState(false);
-  const historyListRef = useRef<HTMLDivElement>(null);
-  const [historyScroll, setHistoryScroll] = useState({ top: false, bottom: false });
-  useEffect(() => {
-    releaseMicrophoneCapture();
-  }, []);
+  const current = games.find((game) => game.status === "active");
+  const history = games.filter((game) => game !== current);
+  const [menu, setMenu] = useState<"settings" | "help" | null>(null);
+  const [selected, setSelected] = useState<Game | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [feedback, setFeedback] = useState("");
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.classList.add("home-scroll-locked");
-    return () => root.classList.remove("home-scroll-locked");
-  }, []);
+    if (!feedback) return;
+    const timeout = window.setTimeout(() => setFeedback(""), 2800);
+    return () => window.clearTimeout(timeout);
+  }, [feedback]);
 
-  useEffect(() => {
-    const list = historyListRef.current;
-    if (!list) {
-      setHistoryScroll({ top: false, bottom: false });
-      return;
-    }
-
-    const updateScrollState = () => {
-      const maxScrollTop = Math.max(0, list.scrollHeight - list.clientHeight);
-      setHistoryScroll({
-        top: list.scrollTop > 1,
-        bottom: maxScrollTop - list.scrollTop > 1,
-      });
-    };
-
-    updateScrollState();
-    list.addEventListener("scroll", updateScrollState, { passive: true });
-    window.addEventListener("resize", updateScrollState);
-    return () => {
-      list.removeEventListener("scroll", updateScrollState);
-      window.removeEventListener("resize", updateScrollState);
-    };
-  }, [games.length, locale, storageHealthy]);
-
-  const removeGame = (gameId: string) => {
-    if (window.confirm(messages.home.deleteGameConfirm)) deleteGame(gameId);
-  };
-
-  const openNewGame = () => {
-    void ensureVoicePermissions();
-    navigate("/games/new");
-  };
-
-  const openGame = (gameId: string) => {
-    void ensureVoicePermissions();
-    navigate(`/games/${encodeURIComponent(gameId)}`);
+  const closeOptions = () => {
+    setSelected(null);
+    setConfirmDelete(false);
   };
   const shareApp = async () => {
-    const shareData = { title: messages.meta.title, text: messages.meta.description, url: window.location.href };
+    const url = new URL(window.location.href);
+    url.hash = "";
     try {
-      if (typeof navigator.share === "function") {
-        await navigator.share(shareData);
+      if (navigator.share) {
+        await navigator.share({ title: messages.meta.title, text: messages.meta.description, url: url.href });
       } else {
-        await navigator.clipboard.writeText(window.location.href);
-        setShareStatus("copied");
-        window.setTimeout(() => setShareStatus("idle"), 2000);
+        await navigator.clipboard.writeText(url.href);
+        setFeedback(messages.footer.shareCopied);
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setShareStatus("failed");
-      window.setTimeout(() => setShareStatus("idle"), 3000);
+      setFeedback(messages.footer.shareFailed);
     }
+  };
+  const copyPix = async () => {
+    try {
+      await navigator.clipboard.writeText("c3786650-c84e-4fda-979f-bed9843ec978");
+      setFeedback(messages.footer.pixCopied);
+    } catch {
+      setFeedback(messages.footer.pixFailed);
+    }
+  };
+
+  const renderGame = (game: Game, featured = false) => {
+    const date = formatStartedAt(game.startedAt, locale, messages);
+    const title = game.name?.trim() || date;
+    const active = game.status === "active";
+    const ranking = active || game.rounds.length === 0 ? [] : rankingFor(game, game.rounds, locale);
+    const winner = ranking[0];
+    const summary = active ? messages.home.inProgress : !winner ? messages.home.finishedNoRounds
+      : ranking[1]?.position === winner.position ? messages.home.tie(winner.total) : messages.home.winner(winner.player.name, winner.total);
+    return (
+      <article className={`game-card ${featured ? "featured-game" : ""}`} key={game.id}>
+        <Link className="game-card-main" to={gamePath(game.id)}>
+          <span className={`tile-icon ${active ? "tile-green" : "tile-peach"}`}><Icon name={active ? "dice" : "trophy"} /></span>
+          <span className="game-card-copy">
+            <strong>{title}</strong>
+            <small>{game.name ? `${date} · ` : ""}{messages.home.gameSummary(game.players.length, game.rounds.length)}</small>
+            <span className="game-summary">{summary}</span>
+          </span>
+          <Icon name={featured ? "arrow" : "chevron"} />
+        </Link>
+        <button className="icon-button match-options" aria-label={`${messages.home.matchOptions}: ${title}`} onClick={() => setSelected(game)}><Icon name="more" /></button>
+      </article>
+    );
   };
 
   return (
     <main className="page home-page">
       <header className="home-header">
-        <div className="home-title-row">
-          <h1>{messages.meta.title}</h1>
-          <HelpButton onClick={() => setHelpOpen(true)} />
-        </div>
-        <div className="preference-selects">
-          <LanguageSelect />
-          <ThemeSelect />
+        <h1 className="brand"><span className="brand-mark"><Icon name="dice" size={24} /></span>{messages.meta.title}</h1>
+        <div className="header-actions">
+          <HelpButton onClick={() => setMenu("help")} />
+          <button className="icon-button" aria-label={messages.common.settings} onClick={() => setMenu("settings")}><Icon name="settings" /></button>
         </div>
       </header>
-      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
-
-      {!storageHealthy && <div className="alert" role="alert">{messages.home.storageError}</div>}
-
-      <button className="new-game-card" onClick={openNewGame}>
-        <div className="new-game-icons" aria-hidden="true">
-          <span className="game-emoji emoji-edge emoji-puzzle">🧩</span>
-          <span className="game-emoji emoji-card">🃏</span>
-          <span className="game-emoji emoji-dice">🎲</span>
-          <span className="game-emoji emoji-target">🎯</span>
-          <span className="game-emoji emoji-edge emoji-trophy">🏆</span>
-        </div>
-        <strong>{messages.home.newGame}</strong>
-      </button>
-
-      <section className="history-section" aria-labelledby="history-title">
-        <div className="section-heading">
-          <div>
-            <h2 id="history-title">📜 {messages.home.history}</h2>
+      <HelpModal open={menu === "help"} onClose={() => setMenu(null)} />
+      {menu === "settings" && (
+        <Sheet title={messages.common.settings} onClose={() => setMenu(null)}>
+          <div className="settings-fields"><LanguageSelect /><ThemeSelect /></div>
+          <div className="menu-list">
+            <button className="menu-item" onClick={() => void shareApp()}><Icon name="share" />{messages.footer.share} {messages.meta.title}</button>
+            <a className="menu-item" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><Icon name="coffee" />{messages.footer.donate}</a>
+            <button className="menu-item" onClick={() => void copyPix()}><Icon name="spark" />{messages.footer.pix}</button>
           </div>
-        </div>
+          {feedback && <p className="inline-feedback" role="status">{feedback}</p>}
+        </Sheet>
+      )}
+      {selected && !confirmDelete && (
+        <Sheet title={selected.name?.trim() || formatStartedAt(selected.startedAt, locale, messages)} onClose={closeOptions}>
+          <button className="menu-item danger-text" onClick={() => setConfirmDelete(true)}><Icon name="trash" />{messages.common.delete}</button>
+        </Sheet>
+      )}
+      {selected && confirmDelete && (
+        <ConfirmSheet title={messages.common.delete} message={messages.home.deleteGameConfirm} action={messages.common.delete} destructive onClose={closeOptions} onConfirm={() => {
+          deleteGame(selected.id);
+          closeOptions();
+        }} />
+      )}
 
-        {games.length === 0 ? (
+      {!storageHealthy && <p className="alert" role="alert">{messages.home.storageError}</p>}
+      <section className="home-hero" aria-labelledby="hero-title">
+        <div className="hero-dice" aria-hidden="true" />
+        <div className="hero-copy">
+          <h2 id="hero-title">{messages.home.heroTitle}<span>.</span></h2>
+          <p>{messages.home.tagline}</p>
+        </div>
+        <Link className="new-game-card" to="/games/new">
+          <Icon name="plus" />
+          <strong>{messages.home.newGame}</strong>
+          <Icon name="arrow" />
+        </Link>
+      </section>
+
+      {current && (
+        <section className="home-section" aria-labelledby="resume-title">
+          <div className="section-heading"><h2 id="resume-title">{messages.home.resume}</h2></div>
+          {renderGame(current, true)}
+        </section>
+      )}
+
+      <section className="home-section history-section" aria-labelledby="history-title">
+        <div className="section-heading">
+          <h2 id="history-title">{messages.home.history}</h2>
+          {history.length > 0 && <span className="count-badge">{history.length}</span>}
+        </div>
+        {history.length === 0 ? (
           <div className="empty-state">
-            <h3>{messages.home.firstGame}</h3>
+            <span className="tile-icon"><Icon name="history" size={23} /></span>
+            <div><h3>{messages.home.firstGame}</h3>{!current && <p>{messages.home.emptyDescription}</p>}</div>
           </div>
         ) : (
-          <div
-            ref={historyListRef}
-            className={`game-list ${historyScroll.top ? "has-scroll-top" : ""} ${historyScroll.bottom ? "has-scroll-bottom" : ""}`}
-          >
-            {games.map((game) => {
-              const ranking = rankingFor(game, game.rounds, locale);
-              const leader = game.rounds.length > 0 ? ranking[0] : undefined;
-              const date = formatStartedAt(game.startedAt, locale, messages);
-              const title = game.name?.trim() || date;
-              return (
-                <article className="game-card" key={game.id}>
-                  <button className="game-card-main" onClick={() => openGame(game.id)}>
-                    <span className="game-card-copy">
-                      <strong title={game.name ? game.name : undefined}>{title}</strong>
-                      <small>{game.name ? `${date} · ` : ""}{messages.home.gameSummary(game.players.length, game.rounds.length)}</small>
-                      <span className="game-summary">
-                        {game.status === "active" ? messages.home.inProgress : leader ? messages.home.winner(leader.player.name, leader.total) : messages.home.finishedNoRounds}
-                      </span>
-                    </span>
-                  </button>
-                  <button className="text-action danger-subtle" aria-label={messages.home.deleteGameLabel(date)} onClick={() => removeGame(game.id)}>{messages.common.delete}</button>
-                </article>
-              );
-            })}
-          </div>
+          <div className="game-list">{history.map((game) => renderGame(game))}</div>
         )}
       </section>
 
-      <footer className="app-footer" aria-label="footer">
-        <div className="app-footer-line">
-          <span>
-            {locale === "pt-BR" ? "Feito com ♡ por " : "Crafted with ♡ by "}
-            <a href="https://thiagoguardado.com.br/" target="_blank" rel="noopener noreferrer">
-              @thiagoguardado
-            </a>
-          </span>
-        </div>
-        <div className="app-footer-line">
-          <a href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer">
-            ☕ {messages.footer.donate}
-          </a>
-          <span aria-hidden="true">·</span>
-          <button
-            className="link"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText("c3786650-c84e-4fda-979f-bed9843ec978");
-                setPixCopied(true);
-                setTimeout(() => setPixCopied(false), 2000);
-              } catch {}
-            }}
-            title="c3786650-c84e-4fda-979f-bed9843ec978"
-          >
-            {pixCopied ? "✓ Pix copiado" : `♦ ${messages.footer.pix}`}
-          </button>
-          <span aria-hidden="true">·</span>
-          <button className="link" onClick={() => void shareApp()}>
-            {shareStatus === "copied" ? `✓ ${messages.footer.shareCopied}` : shareStatus === "failed" ? messages.footer.shareFailed : `⤴️ ${messages.footer.share}`}
-          </button>
-        </div>
+      <footer className="app-footer">
+        <span><Icon name="device" size={15} />{messages.home.savedOnDevice}</span>
+        <a href="https://thiagoguardado.com.br/" target="_blank" rel="noopener noreferrer">@thiagoguardado</a>
       </footer>
     </main>
   );

@@ -30,7 +30,7 @@ jobs:
       # Build before E2E so CI exercises the same static artifact that Pages
       # will publish. The preview server avoids dev-server HMR reloads.
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       # Keep the browser matrix serial so modal interactions are isolated on
       # the Linux runner while preserving mobile and desktop coverage.
       - run: npm run test:e2e -- --workers=1

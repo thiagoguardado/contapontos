@@ -13,9 +13,8 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    // Keep a current Android profile available for local mobile regression runs.
-    // CI intentionally runs the deterministic desktop project (see workflow).
-    { name: "mobile-chromium", use: { ...devices["Pixel 10"], hasTouch: false } },
+    { name: "mobile-chromium", use: { ...devices["Pixel 10"] } },
+    { name: "mobile-webkit", use: { ...devices["iPhone 13"] } },
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {

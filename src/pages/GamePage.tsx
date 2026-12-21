@@ -1,120 +1,96 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { HelpButton, HelpModal } from "../components/HelpModal";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { HelpModal } from "../components/HelpModal";
+import { Icon, type IconName } from "../components/Icon";
+import { MicButton } from "../components/MicButton";
+import { PlayerOrderButtons } from "../components/PlayerOrderButtons";
 import { RankingOrderSelect } from "../components/RankingOrderSelect";
-import { canApplyRound, formatScore, parseRoundScore, SCORE_INPUT_MAX_LENGTH } from "../domain/scores";
+import { PlayerAvatar, ScoreEditor } from "../components/ScoreEditor";
+import { ConfirmSheet, Sheet } from "../components/Sheet";
+import { canApplyRound, formatScore } from "../domain/scores";
 import { rankingFor, shareText } from "../domain/ranking";
 import { useTouchDragReorder } from "../hooks/useTouchDragReorder";
 import { useVoiceConversation } from "../hooks/useVoiceConversation";
-import { useI18n, type Locale, type Messages } from "../i18n";
+import { useI18n, type Locale } from "../i18n";
 import { useAppStore } from "../store";
-import { ensureVoicePermissions, releaseMicrophoneCapture } from "../speech";
-import type { Game, PlayerId, Round, VoicePhase } from "../types";
+import type { Game, PlayerId, RankingEntry, Round } from "../types";
 
-type Panel = "ranking" | "history" | "players";
+const panels = [
+  { id: "ranking", icon: "ranking", label: "ranking" },
+  { id: "history", icon: "history", label: "rounds" },
+  { id: "players", icon: "players", label: "players" },
+] as const;
+
+type Panel = typeof panels[number]["id"];
+
+
 
 function formatGameDate(value: string, locale: Locale): string {
   return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 }
 
-function ordinal(position: number, locale: Locale): string {
-  if (locale === "pt-BR") return `${position}º`;
-  const suffix = position % 100 >= 11 && position % 100 <= 13 ? "th"
-    : position % 10 === 1 ? "st" : position % 10 === 2 ? "nd" : position % 10 === 3 ? "rd" : "th";
-  return `${position}${suffix}`;
-}
-
-function phaseLabel(phase: VoicePhase, messages: Messages): string {
-  const labels: Record<VoicePhase, string> = {
-    idle: messages.voice.phase.idle,
-    starting: messages.voice.phase.starting,
-    listening: messages.voice.phase.listening,
-    parsing: messages.voice.phase.parsing,
-    error: messages.voice.phase.error,
-  };
-  return labels[phase];
-}
-
-function scoreRecord(game: Game, initial?: Record<PlayerId, number>): Record<PlayerId, number> {
-  return Object.fromEntries(game.players.map((player) => [player.id, initial?.[player.id] ?? 0]));
-}
-
-function scoreInputRecord(game: Game, initial?: Record<PlayerId, number>): Record<PlayerId, string> {
-  return Object.fromEntries(Object.entries(scoreRecord(game, initial)).map(([playerId, score]) => [playerId, String(score)]));
-}
-
-function clearZeroOnFocus(event: React.FocusEvent<HTMLInputElement>, setValue: (value: string) => void): void {
-  if (event.currentTarget.value === "0") setValue("");
-}
-
-function toggleScoreSign(value: string): string {
-  return value.startsWith("-") ? value.slice(1) || "0" : value === "0" ? "-" : `-${value}`;
-}
-
-function ScoreForm({ game, initial, replacingRoundId, title, onSave, onClose }: {
-  game: Game;
-  initial?: Record<PlayerId, number>;
-  replacingRoundId?: string;
-  title: string;
-  onSave: (scores: Record<PlayerId, number>) => void;
-  onClose: () => void;
-}) {
-  const { messages } = useI18n();
-  const [scoreInputs, setScoreInputs] = useState(() => scoreInputRecord(game, initial));
-  const parsedScores = Object.fromEntries(game.players.map((player) => [player.id, parseRoundScore(scoreInputs[player.id] ?? "") ?? 0]));
-  const scoresAreValid = game.players.every((player) => parseRoundScore(scoreInputs[player.id] ?? "") !== null);
-  const totalIsValid = scoresAreValid && canApplyRound(game, parsedScores, replacingRoundId);
-  const save = () => {
-    if (!scoresAreValid || !totalIsValid) return;
-    onSave(parsedScores);
-  };
+function BlankPanel({ icon, title, description }: { icon: IconName; title: string; description?: string }) {
   return (
-    <div className="modal-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="sheet" role="dialog" aria-modal="true" aria-labelledby="score-form-title">
-        <div className="sheet-header">
-          <div><p className="eyebrow">{messages.game.manualEntry}</p><h2 id="score-form-title">{title}</h2></div>
-          <button className="text-action" onClick={onClose}>{messages.common.close}</button>
-        </div>
-        <div className="score-fields">
-          {game.players.map((player) => (
-            <div className="score-field" key={player.id}>
-              <span>{player.name}</span>
-              <span className="score-input-control">
-                <input
-                  aria-label={player.name}
-                  inputMode="numeric"
-                  type="text"
-                  pattern="-?[0-9]*"
-                  maxLength={SCORE_INPUT_MAX_LENGTH}
-                  autoComplete="off"
-                  aria-invalid={parseRoundScore(scoreInputs[player.id] ?? "") === null}
-                  value={scoreInputs[player.id]}
-                  onFocus={(event) => clearZeroOnFocus(event, (value) => setScoreInputs((current) => ({ ...current, [player.id]: value })))}
-                  onBlur={() => {
-                    if (scoreInputs[player.id] === "") setScoreInputs((current) => ({ ...current, [player.id]: "0" }));
-                  }}
-                  onChange={(event) => {
-                    const value = event.target.value.trim();
-                    if (/^-?\d*$/.test(value)) setScoreInputs((current) => ({ ...current, [player.id]: value }));
-                  }}
-                />
-                <button
-                  className="score-sign-button"
-                  type="button"
-                  aria-label={messages.game.toggleScoreSign(player.name)}
-                  onClick={() => setScoreInputs((current) => {
-                    const value = current[player.id] ?? "0";
-                    return { ...current, [player.id]: toggleScoreSign(value) };
-                  })}
-                >±</button>
+    <div className="empty-state">
+      <span className="tile-icon"><Icon name={icon} size={23} /></span>
+      <div><h3>{title}</h3>{description && <p>{description}</p>}</div>
+    </div>
+  );
+}
+
+function RankingPanel({ game, ranking, setRankingOrder }: {
+  game: Game;
+  ranking: RankingEntry[];
+  setRankingOrder: (order: NonNullable<Game["rankingOrder"]>) => void;
+}) {
+  const { locale, messages } = useI18n();
+  const list = useRef<HTMLDivElement>(null);
+  const previousPositions = useRef(new Map<string, number>());
+  const latest = game.rounds.at(-1);
+  const tied = ranking[1]?.position === 1;
+
+  useLayoutEffect(() => {
+    const previous = previousPositions.current;
+    const rows = Array.from(list.current?.querySelectorAll<HTMLElement>("[data-player]") ?? []);
+    const next = new Map(rows.map((row) => [row.dataset.player!, row.offsetTop]));
+    previousPositions.current = next;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const animations = rows.flatMap((row) => {
+      const from = previous.get(row.dataset.player!);
+      const distance = from === undefined ? 0 : from - row.offsetTop;
+      if (!distance || typeof row.animate !== "function") return [];
+      return [row.animate([{ transform: `translateY(${distance}px)` }, { transform: "none" }], {
+        duration: 340, easing: "cubic-bezier(.2,.75,.2,1)",
+      })];
+    });
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [ranking]);
+
+  return (
+    <div className="ranking-panel">
+      <div className="section-heading ranking-toolbar">
+        <h2>{messages.game.currentRanking}</h2>
+        {game.status === "active" && <RankingOrderSelect value={game.rankingOrder ?? "high-first"} onChange={setRankingOrder} />}
+      </div>
+      <div className="ranking-list" ref={list}>
+        {ranking.map(({ player, total, position }) => {
+          const leader = Boolean(latest) && position === 1;
+          const delta = latest?.scores[player.id] ?? 0;
+          const leadLabel = tied ? messages.game.tiedLead : game.status === "finished" ? messages.game.winner : messages.game.leading;
+          return (
+            <article className={`ranking-row ${leader ? "leader" : ""}`} data-player={player.id} key={player.id}>
+              <span className="rank-position">{leader ? <Icon name="trophy" /> : latest ? position : "–"}</span>
+              <PlayerAvatar name={player.name} index={game.players.indexOf(player)} />
+              <span className="rank-name"><strong>{player.name}</strong>{leader && <small>{leadLabel}</small>}</span>
+              <span className="rank-value">
+                <strong className="rank-score" key={total}>{formatScore(total, locale)}</strong>
+                {delta !== 0 && <small aria-label={`${messages.game.lastRound}: ${delta}`}>{delta > 0 ? "+" : ""}{formatScore(delta, locale)}</small>}
               </span>
-            </div>
-          ))}
-        </div>
-        {!scoresAreValid && <p className="form-error">{messages.game.roundLimit}</p>}
-        {scoresAreValid && !totalIsValid && <p className="form-error">{messages.game.totalLimit}</p>}
-        <button className="primary-button" disabled={!scoresAreValid || !totalIsValid} onClick={save}>{messages.game.confirmRound}</button>
-      </section>
+            </article>
+          );
+        })}
+      </div>
+      {!latest && <p className="ranking-hint"><Icon name="spark" size={16} />{game.status === "active" ? messages.game.noRoundsDescription : messages.game.noRounds}</p>}
     </div>
   );
 }
@@ -127,39 +103,46 @@ function HistoryPanel({ game, canEdit, updateRound, deleteRound }: {
 }) {
   const { locale, messages } = useI18n();
   const [editing, setEditing] = useState<Round | null>(null);
-  if (game.rounds.length === 0) {
-    return <div className="panel-empty"><h3>{messages.game.noRounds}</h3></div>;
-  }
+  const [deleting, setDeleting] = useState<{ id: string; number: number } | null>(null);
+
   return (
-    <div className="round-list">
-      {[...game.rounds].reverse().map((round, reverseIndex) => {
-        const number = game.rounds.length - reverseIndex;
-        return (
-          <article className="round-card" key={round.id}>
-            <div className="round-card-header">
-              <div><span className="round-number">R{number}</span><small>{round.source === "voice" ? messages.common.byVoice : messages.common.manual}</small></div>
-              {canEdit && <div className="row-actions">
-                <button className="text-action" aria-label={messages.game.editRoundLabel(number)} onClick={() => setEditing(round)}>{messages.common.edit}</button>
-                <button className="text-action danger-subtle" aria-label={messages.game.deleteRoundLabel(number)} onClick={() => {
-                  if (window.confirm(messages.game.deleteRoundConfirm(number))) deleteRound(round.id);
-                }}>{messages.common.delete}</button>
-              </div>}
-            </div>
-            <div className="round-scores">
-              {game.players.map((player) => <span key={player.id}><small>{player.name}</small><strong>{formatScore(round.scores[player.id] ?? 0, locale)}</strong></span>)}
-            </div>
-          </article>
-        );
-      })}
-      {editing && <ScoreForm
+    <>
+      <div className="section-heading"><h2>{messages.game.rounds}</h2><span className="count-badge">{game.rounds.length}</span></div>
+      {game.rounds.length === 0 && <BlankPanel icon="history" title={messages.game.noRounds} description={game.status === "active" ? messages.game.noRoundsDescription : undefined} />}
+      <div className="round-list">
+        {[...game.rounds].reverse().map((round, reverseIndex) => {
+          const number = game.rounds.length - reverseIndex;
+          return (
+            <article className="round-card" key={round.id}>
+              <header className="round-card-header">
+                <div><h3>{messages.game.roundTitle(number)}</h3><small>{round.source === "voice" ? messages.common.byVoice : messages.common.manual}</small></div>
+                {canEdit && <div className="row-actions">
+                  <button className="icon-button" aria-label={messages.game.editRoundLabel(number)} onClick={() => setEditing(round)}><Icon name="edit" size={18} /></button>
+                  <button className="icon-button quiet danger-text" aria-label={messages.game.deleteRoundLabel(number)} onClick={() => setDeleting({ id: round.id, number })}><Icon name="trash" size={18} /></button>
+                </div>}
+              </header>
+              <div className="round-scores">{game.players.map((player) => <div key={player.id}><span>{player.name}</span><strong>{formatScore(round.scores[player.id] ?? 0, locale)}</strong></div>)}</div>
+            </article>
+          );
+        })}
+      </div>
+      {editing && <ScoreEditor
         game={game}
-        initial={editing.scores}
-        replacingRoundId={editing.id}
+        scores={editing.scores}
+        roundId={editing.id}
         title={messages.game.editRound}
         onClose={() => setEditing(null)}
         onSave={(scores) => { updateRound(editing.id, scores); setEditing(null); }}
       />}
-    </div>
+      {deleting && <ConfirmSheet
+        title={messages.game.deleteRoundLabel(deleting.number)}
+        message={messages.game.deleteRoundConfirm(deleting.number)}
+        action={messages.common.delete}
+        destructive
+        onClose={() => setDeleting(null)}
+        onConfirm={() => { deleteRound(deleting.id); setDeleting(null); }}
+      />}
+    </>
   );
 }
 
@@ -173,149 +156,148 @@ function PlayersPanel({ game, canEdit, renamePlayer, addPlayer, removePlayer, re
 }) {
   const { locale, messages } = useI18n();
   const [newName, setNewName] = useState("");
-  const [draftNames, setDraftNames] = useState<Record<PlayerId, string>>(() => Object.fromEntries(game.players.map((player) => [player.id, player.name])));
-
-  useEffect(() => {
-    setDraftNames((current) => Object.fromEntries(game.players.map((player) => [player.id, current[player.id] ?? player.name])));
-  }, [game.players]);
+  const [error, setError] = useState("");
+  const [reordering, setReordering] = useState(false);
+  const [deleting, setDeleting] = useState<Game["players"][number] | null>(null);
+  const [draftNames, setDraftNames] = useState<Record<PlayerId, string>>({});
 
   const handleReorder = useCallback((fromIndex: number, toIndex: number) => {
     if (fromIndex === toIndex) return;
-    const newPlayers = [...game.players];
-    const [moved] = newPlayers.splice(fromIndex, 1);
-    newPlayers.splice(toIndex, 0, moved);
-    reorderPlayers(newPlayers.map((p) => p.id));
+    const players = [...game.players];
+    const [moved] = players.splice(fromIndex, 1);
+    players.splice(toIndex, 0, moved);
+    reorderPlayers(players.map(({ id }) => id));
   }, [game.players, reorderPlayers]);
 
   const { draggedIndex, dragOverIndex, getHandleProps, getItemProps } = useTouchDragReorder(handleReorder);
+  const checkName = (name: string, playerId?: PlayerId) => {
+    if (!name) return messages.game.emptyName;
+    if (game.players.some((player) => player.id !== playerId && player.name.localeCompare(name, locale, { sensitivity: "base" }) === 0)) return messages.game.duplicateName;
+    return "";
+  };
 
   return (
     <div className="players-panel">
+      <div className="section-heading">
+        <div className="heading-with-count"><h2>{messages.game.players}</h2><span className="count-badge">{game.players.length}</span></div>
+        {canEdit && <button className="text-button" aria-pressed={reordering} onClick={() => setReordering(!reordering)}>{reordering ? messages.common.done : messages.common.reorder}</button>}
+      </div>
       <div className="manage-player-list">
         {game.players.map((player, index) => (
-          <div
-            className={`manage-player ${draggedIndex === index ? "is-dragging" : ""} ${dragOverIndex === index ? "is-drag-over" : ""}`}
-            key={player.id}
-            {...(canEdit ? getItemProps(index) : {})}
-          >
-            {canEdit && (
-              <span
-                className="drag-handle"
-                title="Arrastar para reordenar"
-                aria-label="Arrastar para reordenar"
-                {...getHandleProps(index)}
-              >
-                ⠿
-              </span>
-            )}
-            <span className="player-number">{index + 1}</span>
-            <input
-              aria-label={messages.game.playerNameLabel(player.name)}
-              value={draftNames[player.id] ?? player.name}
-              disabled={!canEdit}
-              onChange={(event) => setDraftNames((current) => ({ ...current, [player.id]: event.target.value }))}
-              onBlur={(event) => {
-                const name = event.target.value.trim();
-                const duplicate = game.players.some((candidate) => candidate.id !== player.id && candidate.name.localeCompare(name, locale, { sensitivity: "base" }) === 0);
-                if (!name || duplicate) setDraftNames((current) => ({ ...current, [player.id]: player.name }));
-                else {
-                  renamePlayer(player.id, name);
+          <div className={`player-field ${draggedIndex === index ? "is-dragging" : ""} ${dragOverIndex === index ? "is-drag-over" : ""}`} key={player.id} {...(canEdit ? getItemProps(index) : {})}>
+            {canEdit && <span className="drag-handle" aria-hidden="true" {...getHandleProps(index)}><Icon name="grip" size={18} /></span>}
+            <PlayerAvatar name={player.name} index={index} />
+            {canEdit ? (
+              <input
+                aria-label={messages.game.playerNameLabel(player.name)}
+                value={draftNames[player.id] ?? player.name}
+                enterKeyHint="done"
+                autoComplete="off"
+                onChange={(event) => {
+                  const name = event.target.value;
                   setDraftNames((current) => ({ ...current, [player.id]: name }));
-                }
-              }}
-            />
-            {canEdit && <button className="text-action danger-subtle" aria-label={messages.game.removePlayerLabel(player.name)} disabled={game.players.length <= 2} onClick={() => {
-              if (window.confirm(messages.game.removePlayerConfirm(player.name))) removePlayer(player.id);
-            }}>{messages.common.delete}</button>}
+                  setError("");
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur();
+                }}
+                onBlur={(event) => {
+                  const name = event.target.value.trim();
+                  const validation = checkName(name, player.id);
+                  if (name !== player.name) {
+                    setError(validation);
+                    if (!validation) renamePlayer(player.id, name);
+                  }
+                  setDraftNames((current) => {
+                    const next = { ...current };
+                    delete next[player.id];
+                    return next;
+                  });
+                }}
+              />
+            ) : <strong className="static-player-name">{player.name}</strong>}
+            {canEdit && reordering && <PlayerOrderButtons index={index} count={game.players.length} name={player.name} onMove={handleReorder} />}
+            {canEdit && !reordering && game.players.length > 2 && <button className="icon-button quiet danger-text" aria-label={messages.game.removePlayerLabel(player.name)} onClick={() => setDeleting(player)}><Icon name="trash" size={18} /></button>}
           </div>
         ))}
       </div>
       {canEdit && <form className="add-player-form" onSubmit={(event) => {
         event.preventDefault();
         const name = newName.trim();
-        if (!name) return;
-        if (game.players.some((player) => player.name.localeCompare(name, locale, { sensitivity: "base" }) === 0)) return;
+        const validation = checkName(name);
+        setError(validation);
+        if (validation) return;
         addPlayer(name);
         setNewName("");
       }}>
-        <input aria-label={messages.game.newPlayer} placeholder={messages.game.newPlayer} value={newName} onChange={(event) => setNewName(event.target.value)} />
-        <button className="secondary-button" type="submit">{messages.game.addPlayer}</button>
+        <input aria-label={messages.game.newPlayer} placeholder={messages.game.newPlayer} value={newName} autoComplete="off" onChange={(event) => { setNewName(event.target.value); setError(""); }} />
+        <button className="secondary-button" type="submit"><Icon name="plus" />{messages.game.addPlayer}</button>
       </form>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {deleting && <ConfirmSheet title={messages.game.removePlayerLabel(deleting.name)} message={messages.game.removePlayerConfirm(deleting.name)} action={messages.common.delete} destructive onClose={() => setDeleting(null)} onConfirm={() => {
+        removePlayer(deleting.id);
+        setDeleting(null);
+      }} />}
     </div>
   );
 }
 
 export default function GamePage() {
   const { gameId } = useParams();
-  const navigate = useNavigate();
+  const actions = useAppStore();
+  const game = actions.state.games.find((item) => item.id === gameId);
+  return game ? <Match key={game.id} game={game} actions={actions} /> : <Navigate to="/" replace />;
+}
+
+type MatchActions = Omit<ReturnType<typeof useAppStore>, "state" | "createGame" | "deleteGame">;
+
+function Match({ game, actions }: { game: Game; actions: MatchActions }) {
   const { locale, messages } = useI18n();
-  const { state, addRound, updateRound, deleteRound, renameGame, setRankingOrder, renamePlayer, addPlayer, removePlayer, reorderPlayers, finishGame } = useAppStore();
-  const game = state.games.find((item) => item.id === gameId);
   const [panel, setPanel] = useState<Panel>("ranking");
   const [editingFinished, setEditingFinished] = useState(false);
-  const [toast, setToast] = useState("");
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [navScrolled, setNavScrolled] = useState(false);
-  const [editingName, setEditingName] = useState(false);
+  const [toast, setToast] = useState<{ message: string; success: boolean } | null>(null);
+  const [menu, setMenu] = useState<"options" | "help" | "rename" | "finish" | null>(null);
   const [nameDraft, setNameDraft] = useState("");
-  const cancelNameEdit = useRef(false);
-
-  const onAddRound = useCallback((scores: Record<PlayerId, number>, source: "voice" | "manual" = "voice"): boolean => {
-    if (!game || !canApplyRound(game, scores)) {
-      setToast(messages.game.totalLimit);
-      window.setTimeout(() => setToast(""), 2500);
+  const [celebrating, setCelebrating] = useState(false);
+  const onAddRound = useCallback((scores: Record<PlayerId, number>, source: Round["source"]): boolean => {
+    if (!canApplyRound(game, scores)) {
+      setToast({ message: messages.game.totalLimit, success: false });
       return false;
     }
-    addRound(game.id, scores, source);
-    return true;
-  }, [addRound, game, messages]);
-
-  const emptyGame: Game = { id: "", startedAt: "", status: "active", players: [], rounds: [] };
-  const voice = useVoiceConversation({ game: game ?? emptyGame, locale, onAddRound });
-  const ranking = useMemo(() => game ? rankingFor(game, game.rounds, locale) : [], [game, locale]);
-  const draft = voice.draftScores;
-  const draftEditorOpen = Boolean(draft && voice.draftEditorOpen);
-  const [dockInputs, setDockInputs] = useState<Record<PlayerId, string>>({});
-  const draftScoresAreValid = Boolean(draft) && (game ?? emptyGame).players.every((player) => parseRoundScore(dockInputs[player.id] ?? String(draft?.[player.id] ?? 0)) !== null);
-
-  useEffect(() => {
-    setDockInputs(draft ? Object.fromEntries(Object.entries(draft).map(([id, value]) => [id, String(value)])) : {});
-  }, [draft]);
-
-  useEffect(() => {
+    actions.addRound(game.id, scores, source);
+    setPanel("ranking");
+    setToast({ message: messages.game.savedRound(game.rounds.length + 1), success: true });
     window.scrollTo({ top: 0 });
-  }, [panel]);
+    return true;
+  }, [actions.addRound, game, messages]);
 
-  useEffect(() => {
-    const updateScrollState = () => setNavScrolled(window.scrollY > 4);
-    updateScrollState();
-    window.addEventListener("scroll", updateScrollState, { passive: true });
-    return () => window.removeEventListener("scroll", updateScrollState);
-  }, []);
-
-  useEffect(() => {
-    if (game?.status === "finished") releaseMicrophoneCapture();
-    else if (game?.status === "active") void ensureVoicePermissions();
-  }, [game?.status]);
-
-  if (!game) return <Navigate to="/" replace />;
-  const canEdit = game.status === "active" || editingFinished;
+  const voice = useVoiceConversation({ game, locale, onAddRound });
+  const ranking = useMemo(() => rankingFor(game, game.rounds, locale), [game, locale]);
+  const active = game.status === "active";
+  const canEdit = active || editingFinished;
   const gameDate = formatGameDate(game.startedAt, locale);
-  const gameTitle = game.name?.trim() || gameDate;
+  const closeMenu = () => setMenu(null);
+  const requestFinish = () => setMenu("finish");
 
-  const startNameEditing = () => {
-    cancelNameEdit.current = false;
-    setNameDraft(game.name ?? "");
-    setEditingName(true);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 2800);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const saveName = (event: React.FormEvent) => {
+    event.preventDefault();
+    actions.renameGame(game.id, nameDraft);
+    closeMenu();
   };
 
-  const saveName = () => {
-    if (cancelNameEdit.current) {
-      cancelNameEdit.current = false;
-    } else {
-      renameGame(game.id, nameDraft);
-    }
-    setEditingName(false);
+  const finish = () => {
+    if (voice.draftScores) voice.discardDraft();
+    actions.finishGame(game.id);
+    setCelebrating(game.rounds.length > 0);
+    setPanel("ranking");
+    closeMenu();
+    window.scrollTo({ top: 0 });
   };
 
   const share = async () => {
@@ -326,215 +308,122 @@ export default function GamePage() {
         return;
       }
       await navigator.clipboard.writeText(text);
-      setToast(messages.game.resultCopied);
+      setToast({ message: messages.game.resultCopied, success: true });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       try {
         await navigator.clipboard.writeText(text);
-        setToast(messages.game.resultCopied);
+        setToast({ message: messages.game.resultCopied, success: true });
       } catch {
-        setToast(messages.game.shareFailed);
+        setToast({ message: messages.game.shareFailed, success: false });
       }
     }
-    window.setTimeout(() => setToast(""), 2500);
   };
 
+  const voiceButton = (label = messages.game.startVoice) => (
+    <MicButton label={voice.listening ? messages.game.stopVoice : label} listening={voice.listening} disabled={voice.busy && !voice.listening} onToggle={voice.listening ? voice.stop : voice.toggle} />
+  );
+  const voiceStatus = voice.status.message === messages.voice.idleMessage || voice.status.message === messages.voice.roundSaved
+    ? messages.voice.idleExample : voice.status.message;
 
   return (
-    <main className={`game-page ${game.status === "finished" ? "finished" : ""}`}>
-      <header className="game-topbar">
-        <button className="text-action" onClick={() => navigate("/")}>{messages.common.home}</button>
-        <div className="game-title">
-          <small>
-            {game.status === "active" ? messages.game.active : messages.game.finalResult}
-            {game.name && <span className="game-date"> · {gameDate}</span>}
-          </small>
-          {editingName ? (
-            <input
-              className="game-name-input"
-              aria-label={messages.game.nameInputLabel}
-              autoFocus
-              value={nameDraft}
-              onChange={(event) => setNameDraft(event.target.value)}
-              onBlur={saveName}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  saveName();
-                }
-                if (event.key === "Escape") {
-                  cancelNameEdit.current = true;
-                  setEditingName(false);
-                }
-              }}
-            />
-          ) : (
-            <button className="game-name-button" type="button" aria-label={messages.game.editNameLabel} onClick={startNameEditing}>
-              <strong title={game.name ? game.name : undefined}>{gameTitle}</strong>
-              <span aria-hidden="true">✏️</span>
+    <main className={`page game-page ${active ? "" : "finished"}`}>
+      <header className="topbar game-topbar">
+        <Link className="icon-button" to="/" aria-label={messages.common.home}><Icon name="back" /></Link>
+        <span>{messages.meta.title}</span>
+        <button className="icon-button" aria-label={messages.home.matchOptions} onClick={() => setMenu("options")}><Icon name="more" size={22} /></button>
+      </header>
+
+      <div className={`match-hero ${celebrating ? "celebrating" : ""}`}>
+        <div className="match-heading">
+          <span className="match-status"><span aria-hidden="true" />{active ? messages.game.active : messages.game.finalResult}</span>
+          <h1>{game.name?.trim() || messages.game.match}</h1>
+          <time className="match-date" dateTime={game.startedAt}>{gameDate}</time>
+        </div>
+        <button className="icon-button hero-edit" aria-label={messages.game.editNameLabel} onClick={() => { setNameDraft(game.name ?? ""); setMenu("rename"); }}><Icon name="edit" size={18} /></button>
+        <div className="match-footer">
+          <div className="match-rounds" key={game.rounds.length}><Icon name={active ? "dice" : "trophy"} size={17} />{messages.game.roundCount(game.rounds.length)}</div>
+          {active && (
+            <button className="hero-finish" type="button" aria-haspopup="dialog" disabled={voice.busy} onClick={requestFinish}>
+              <Icon name="flag" size={17} />{messages.game.finish}
             </button>
           )}
         </div>
-        <div className="game-topbar-actions">
-          <HelpButton onClick={() => setHelpOpen(true)} />
+      </div>
+
+      {menu === "options" && <Sheet title={messages.home.matchOptions} onClose={closeMenu}>
+        <div className="menu-list">
+          <button className="menu-item" onClick={() => { setNameDraft(game.name ?? ""); setMenu("rename"); }}><Icon name="edit" />{messages.game.editNameLabel}</button>
+          {active && <button className="menu-item" aria-haspopup="dialog" disabled={voice.busy} onClick={requestFinish}><Icon name="flag" />{messages.game.finish}</button>}
+          {!active && <button className="menu-item" onClick={() => { setEditingFinished(!editingFinished); closeMenu(); }}><Icon name="edit" />{editingFinished ? messages.game.stopEditing : messages.game.editResult}</button>}
+          <button className="menu-item" onClick={() => setMenu("help")}><Icon name="help" />{messages.common.help}</button>
         </div>
-      </header>
-      <HelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
+      </Sheet>}
+      <HelpModal open={menu === "help"} onClose={closeMenu} />
+      {menu === "finish" && <ConfirmSheet title={messages.game.finish} action={messages.game.finish} message={voice.draftScores ? messages.game.finishWithDraft : messages.game.finishConfirm} onClose={closeMenu} onConfirm={finish} />}
+      {menu === "rename" && <Sheet title={messages.game.editNameLabel} onClose={closeMenu} footer={
+        <button className="primary-button full-width" type="submit" form="rename-match">{messages.common.confirm}</button>
+      }>
+        <form id="rename-match" onSubmit={saveName}>
+          <label className="field-label">{messages.game.nameInputLabel}
+            <input value={nameDraft} onChange={(event) => setNameDraft(event.target.value)} autoComplete="off" enterKeyHint="done" placeholder={messages.setup.matchNameExample} />
+          </label>
+        </form>
+      </Sheet>}
+
+      {!actions.storageHealthy && <p className="alert" role="alert">{messages.home.storageError}</p>}
+
+      <nav className="game-nav" aria-label={messages.game.navigation}>
+        {panels.map(({ id, icon, label }) => (
+          <button type="button" key={id} className={panel === id ? "active" : ""} aria-pressed={panel === id} onClick={() => setPanel(id)}>
+            <Icon name={icon} size={18} /><span>{messages.game[label]}</span>
+          </button>
+        ))}
+      </nav>
 
       <section className="scoreboard-shell">
-        <div className={`game-nav-row ${navScrolled ? "scrolled" : ""}`}>
-          <div className="nav-row-inner">
-          <nav className="game-nav" aria-label={messages.game.navigation}>
-            <button className={panel === "ranking" ? "active" : ""} onClick={() => setPanel("ranking")}><span>{messages.game.ranking}</span></button>
-            <button className={panel === "history" ? "active" : ""} onClick={() => setPanel("history")}><span>{messages.game.rounds}</span></button>
-            <button className={panel === "players" ? "active" : ""} onClick={() => setPanel("players")}><span>{messages.game.players}</span></button>
-          </nav>
-          {game.status === "active" && (
-            <button
-              className="finish-pill"
-              onClick={() => {
-            if (window.confirm(messages.game.finishConfirm)) { finishGame(game.id); setPanel("ranking"); }
-              }}
-            >
-              <span className="pill-icon" aria-hidden="true">🏁</span>
-              {messages.game.finish}
-            </button>
-          )}
-          </div>
+        {editingFinished && <div className="editing-banner">
+          <span><Icon name="edit" size={17} />{messages.game.editingResult}</span>
+          <button className="text-button" onClick={() => setEditingFinished(false)}>{messages.common.done}</button>
+        </div>}
+        <div className="game-panel" key={panel}>
+          {panel === "ranking" && <RankingPanel game={game} ranking={ranking} setRankingOrder={(order) => actions.setRankingOrder(game.id, order)} />}
+          {panel === "history" && <HistoryPanel game={game} canEdit={canEdit} updateRound={(id, scores) => actions.updateRound(game.id, id, scores)} deleteRound={(id) => actions.deleteRound(game.id, id)} />}
+          {panel === "players" && <PlayersPanel game={game} canEdit={canEdit} renamePlayer={(id, name) => actions.renamePlayer(game.id, id, name)} addPlayer={(name) => actions.addPlayer(game.id, name)} removePlayer={(id) => actions.removePlayer(game.id, id)} reorderPlayers={(ids) => actions.reorderPlayers(game.id, ids)} />}
         </div>
-
-        {panel === "ranking" && <div className="ranking-panel">
-          <div className="ranking-toolbar">
-            <strong className="ranking-toolbar-title">{messages.game.currentRanking}</strong>
-            {game.status === "active" && (
-              <RankingOrderSelect value={game.rankingOrder ?? "high-first"} onChange={(order) => setRankingOrder(game.id, order)} />
-            )}
-          </div>
-          <div className="ranking-list" aria-label={messages.game.currentRanking}>
-          {ranking.map(({ player, total, position }, index) => (
-            <article className={`ranking-row ${index === 0 && game.rounds.length > 0 ? "leader" : ""}`} key={player.id}>
-              <span className="rank-position">{index === 0 && game.rounds.length > 0 && <span className="leader-emoji" aria-hidden="true">🏆</span>}{ordinal(position, locale)}</span>
-              <span className="rank-name"><strong>{player.name}</strong>{index === 0 && game.rounds.length > 0 && <small>{messages.game.leading}</small>}</span>
-              <strong className="rank-score">{formatScore(total, locale)}</strong>
-            </article>
-          ))}
-          </div>
-        </div>}
-
-        {panel === "history" && <HistoryPanel game={game} canEdit={canEdit} updateRound={(roundId, scores) => updateRound(game.id, roundId, scores)} deleteRound={(roundId) => deleteRound(game.id, roundId)} />}
-        {panel === "players" && <PlayersPanel game={game} canEdit={canEdit} renamePlayer={(playerId, name) => renamePlayer(game.id, playerId, name)} addPlayer={(name) => addPlayer(game.id, name)} removePlayer={(playerId) => removePlayer(game.id, playerId)} reorderPlayers={(playerIds) => reorderPlayers(game.id, playerIds)} />}
-
-        {game.status === "finished" && panel === "ranking" && <div className="result-actions">
-          <button className="primary-button" onClick={() => void share()}>{messages.game.shareResult}</button>
-          <button className="secondary-button" onClick={() => setEditingFinished((value) => !value)}>{editingFinished ? messages.game.stopEditing : messages.game.editResult}</button>
-        </div>}
       </section>
 
-      {game.status === "active" && <div className="voice-dock">
-        <div className={`voice-dock-panel ${draftEditorOpen ? "has-draft" : ""}`}>
-          {(voice.status.transcript) && (
-            <blockquote className="dock-transcript" aria-live="polite">“{voice.status.transcript}”</blockquote>
-          )}
-          {draftEditorOpen && draft && (
-            <div className="dock-edit" role="group" aria-label={messages.game.pendingDraft}>
-              <div className="dock-edit-scores">
-                {game.players.map((player) => (
-                  <div key={player.id} className="dock-score-field">
-                    <span>{player.name}</span>
-                    <span className="dock-score-control">
-                      <button
-                        type="button"
-                        className="dock-step"
-                        aria-label={messages.game.decreaseScore(player.name)}
-                        onClick={() => voice.nudgeDraftScore(player.id, -1)}
-                      >◀</button>
-                      <span className="dock-score-input">
-                          <input
-                          aria-label={`${player.name} score`}
-                          inputMode="numeric"
-                          pattern="-?[0-9]*"
-                          maxLength={SCORE_INPUT_MAX_LENGTH}
-                          aria-invalid={dockInputs[player.id] !== undefined && parseRoundScore(dockInputs[player.id]) === null}
-                          value={dockInputs[player.id] ?? String(draft[player.id] ?? 0)}
-                          onFocus={(event) => clearZeroOnFocus(event, (value) => setDockInputs((current) => ({ ...current, [player.id]: value })))}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            if (/^-?\d*$/.test(value)) {
-                              setDockInputs((current) => ({ ...current, [player.id]: value }));
-                              if (value !== "" && value !== "-") voice.updateDraftScore(player.id, value);
-                            }
-                          }}
-                          onBlur={() => {
-                            const value = dockInputs[player.id] ?? "";
-                            if (parseRoundScore(value) === null) {
-                              setDockInputs((current) => ({ ...current, [player.id]: String(draft[player.id] ?? 0) }));
-                            }
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className="dock-sign"
-                          aria-label={messages.game.toggleScoreSign(player.name)}
-                          onClick={() => {
-                            const value = dockInputs[player.id] ?? String(draft[player.id] ?? 0);
-                            const next = toggleScoreSign(value);
-                            setDockInputs((current) => ({ ...current, [player.id]: next }));
-                            if (next !== "-") voice.updateDraftScore(player.id, next);
-                          }}
-                        >±</button>
-                      </span>
-                      <button
-                        type="button"
-                        className="dock-step"
-                        aria-label={messages.game.increaseScore(player.name)}
-                        onClick={() => voice.nudgeDraftScore(player.id, 1)}
-                      >▶</button>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="voice-dock-actions">
-                <button className="dock-action ghost" onClick={voice.cancelDraft}>{messages.common.cancel}</button>
-                <button className="dock-action confirm" disabled={!draftScoresAreValid} onClick={voice.confirmDraft}>{messages.common.confirm}</button>
-              </div>
-            </div>
-          )}
-          <div className="dock-bar">
-            <div className="dock-status">
-              <strong className={voice.status.phase === "error" ? "error" : ""}>{voice.status.message || phaseLabel(voice.status.phase, messages)}</strong>
-              <small>
-                {!voice.supported
-                  ? messages.game.voiceUnavailable
-                  : voice.status.phase === "idle" && !draft
-                    ? messages.voice.idleExample
-                    : ""}
-              </small>
-            </div>
-            {!draftEditorOpen && <button className="dock-action manual" onClick={() => voice.openManualDraft()}>{messages.game.type}</button>}
-            <button
-              className={`main-mic ${voice.listening ? "listening" : ""}`}
-              aria-pressed={voice.listening}
-              aria-label={voice.listening ? messages.game.stopVoice : messages.game.startVoice}
-              disabled={!voice.supported}
-              onPointerDown={(event) => {
-                if (event.button !== 0) return;
-                event.preventDefault();
-                voice.toggle();
-              }}
-              onKeyDown={(event) => {
-                if (event.repeat || (event.key !== "Enter" && event.key !== " ")) return;
-                event.preventDefault();
-                voice.toggle();
-              }}
-            >
-              <strong aria-hidden="true">🎤</strong>
-              <span className="sr-only">{voice.listening ? messages.game.stopVoice : messages.game.startVoice}</span>
-            </button>
+      {active ? (
+        <div className="voice-dock bottom-dock">
+          <div className="dock-status" role="status">
+            {voice.supported ? voiceStatus : messages.game.voiceUnavailable}
           </div>
+          <div className={`dock-bar ${voice.supported ? "" : "manual-only"}`}>
+            <button className="primary-button" onClick={voice.openManualDraft} disabled={voice.busy}>
+              <Icon name={voice.draftScores ? "edit" : "plus"} />{voice.draftScores ? messages.game.resumeDraft : messages.game.addRound}
+            </button>
+            {voice.supported && voiceButton()}
+          </div>
+          {voice.draftEditorOpen && voice.draftScores && <ScoreEditor
+            game={game}
+            scores={voice.draftScores}
+            title={messages.game.roundTitle(game.rounds.length + 1)}
+            locked={voice.busy}
+            onChange={voice.updateDraftScore}
+            onClose={voice.cancelDraft}
+            onDiscard={voice.discardDraft}
+            onSave={voice.confirmDraft}
+            voice={voice.supported && <div className="voice-assist sheet-voice">
+              {voiceButton()}
+              <p role="status">{voice.status.transcript && <span className="transcript">“{voice.status.transcript}”</span>}{voiceStatus}</p>
+            </div>}
+          />}
         </div>
-      </div>}
+      ) : (
+        <div className="bottom-dock"><button className="primary-button full-width" onClick={() => void share()}><Icon name="share" />{messages.game.shareResult}</button></div>
+      )}
 
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && <div className="toast" role="status">{toast.success && <Icon name="check" size={18} />}{toast.message}</div>}
     </main>
   );
 }

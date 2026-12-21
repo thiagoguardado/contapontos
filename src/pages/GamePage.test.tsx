@@ -53,8 +53,6 @@ describe("GamePage finish behavior", () => {
   });
 
   it("returns to ranking and shows share button when finishing from another panel", async () => {
-    vi.spyOn(window, "confirm").mockImplementation(() => true);
-
     render(
       <I18nProvider>
         <AppProvider>
@@ -71,9 +69,14 @@ describe("GamePage finish behavior", () => {
     const roundsButton = await screen.findByRole("button", { name: /Rounds/i });
     await userEvent.click(roundsButton);
 
-    // finish the game
-    const finishButton = await screen.findByRole("button", { name: /Finish/i });
+    const finishButton = screen.getByRole("button", { name: "Finish" });
     await userEvent.click(finishButton);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(roundsButton).toHaveAttribute("aria-pressed", "true");
+    expect(finishButton).toHaveFocus();
+
+    await userEvent.click(finishButton);
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Finish" }));
 
     // After finishing, Share result should be visible on the Ranking panel
     const share = await screen.findByRole("button", { name: /Share result/i });
@@ -100,7 +103,7 @@ describe("GamePage finish behavior", () => {
     const user = userEvent.setup();
     renderGame();
 
-    await user.click(await screen.findByRole("button", { name: "Type" }));
+    await user.click(await screen.findByRole("button", { name: "Add round" }));
     const anaInput = screen.getByRole("textbox", { name: "Ana score" });
     expect(anaInput).toHaveValue("0");
     expect(anaInput.parentElement).toHaveClass("dock-score-input");
@@ -116,7 +119,7 @@ describe("GamePage finish behavior", () => {
     await user.keyboard("8");
     expect(anaInput).toHaveValue("-8");
 
-    await user.click(screen.getByRole("button", { name: /^Confirm$/ }));
+    await user.click(screen.getByRole("button", { name: "Confirm round" }));
     await user.click(screen.getByRole("button", { name: "Rounds" }));
     expect(await screen.findByText("-8", { exact: true })).toBeVisible();
   });
@@ -130,7 +133,7 @@ describe("GamePage finish behavior", () => {
 
     await user.click(await screen.findByRole("button", { name: "Rounds" }));
     await user.click(screen.getByRole("button", { name: "Edit round 1" }));
-    const bobInput = screen.getByRole("textbox", { name: "Bob" });
+    const bobInput = screen.getByRole("textbox", { name: "Bob score" });
     await user.click(bobInput);
     expect(bobInput).toHaveValue("");
     await user.keyboard("-3");

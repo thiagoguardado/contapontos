@@ -4,10 +4,10 @@ export function LanguageSelect() {
   const { locale, messages, setLocale } = useI18n();
   return (
     <label className="language-select">
-      <span aria-hidden="true">🌐</span>
+      <span>{messages.common.language}</span>
       <select aria-label={messages.common.language} value={locale} onChange={(event) => setLocale(event.target.value as Locale)}>
-        <option value="en">EN</option>
-        <option value="pt-BR">PT</option>
+        <option value="en">{messages.common.english}</option>
+        <option value="pt-BR">{messages.common.portuguese}</option>
       </select>
     </label>
   );

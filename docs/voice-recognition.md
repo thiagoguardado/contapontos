@@ -4,7 +4,7 @@
 
 ContaPontos uses the browser’s available speech-recognition API directly (`SpeechRecognition` or `webkitSpeechRecognition`). Voice is used to dictate names and scores; persistent actions still require manual confirmation.
 
-Each tap creates an independent session, displays interim results, and ends listening when speech finishes. Scores dictated in successive taps are merged into the same round draft.
+Microphone access is requested when the user chooses to dictate. Each dictation displays interim results and ends when speech finishes or the user taps Stop listening. Scores dictated in successive taps are merged into the same round draft, where the user can edit values before confirming.
 
 - The parser accepts the name before or after the score, digits or number words, and natural connectors such as “ganhou”, “fez”, “marcou”, “scored”, “got”, “earned”, “for”, and “para”.
 

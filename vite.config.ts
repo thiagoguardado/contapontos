@@ -18,8 +18,8 @@ export default defineConfig({
         scope: "./",
         display: "standalone",
         orientation: "portrait",
-        background_color: "#000000",
-        theme_color: "#000000",
+        background_color: "#f7f7ed",
+        theme_color: "#f7f7ed",
         lang: "en",
         icons: [
           { src: "pwa-192.png", sizes: "192x192", type: "image/png" },
@@ -29,7 +29,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,webp,webmanifest}"],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: "index.html",
       },

@@ -5,19 +5,20 @@ function expectCentered(box: { x: number; width: number } | null, viewportWidth:
   expect(Math.abs((box!.x + box!.width / 2) - viewportWidth / 2)).toBeLessThanOrEqual(1);
 }
 
-test("keeps the central header element aligned to the full viewport", async ({ page }) => {
+test("keeps the headers, match details, and ranking aligned across widths", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 
   const viewportWidth = page.viewportSize()!.width;
-  await page.getByRole("button", { name: /new match/i }).click();
+  await page.getByRole("link", { name: /new match/i }).click();
   expectCentered(await page.locator(".topbar > span").boundingBox(), viewportWidth);
 
   await page.getByLabel("Player 1 name").fill("Ana");
   await page.getByLabel("Player 2 name").fill("Bia");
   await page.getByRole("button", { name: /start match|iniciar partida/i }).click();
-  expectCentered(await page.locator(".game-topbar .game-title").boundingBox(), viewportWidth);
+  expectCentered(await page.locator(".game-topbar > span").boundingBox(), viewportWidth);
 
   const toolbar = await page.locator(".ranking-toolbar").boundingBox();
   const rankingList = await page.locator(".ranking-list").boundingBox();
@@ -25,4 +26,17 @@ test("keeps the central header element aligned to the full viewport", async ({ p
   expect(rankingList).not.toBeNull();
   expect(Math.abs(toolbar!.x - rankingList!.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(toolbar!.width - rankingList!.width)).toBeLessThanOrEqual(1);
+
+  for (const width of [320, 513]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [date, rounds, finish] = await Promise.all([
+      page.locator(".match-date").boundingBox(),
+      page.locator(".match-rounds").boundingBox(),
+      page.getByRole("button", { name: "Finish", exact: true }).boundingBox(),
+    ]);
+
+    expect(rounds!.y).toBeGreaterThan(date!.y + date!.height);
+    expect(Math.abs(rounds!.x - date!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs((rounds!.y + rounds!.height / 2) - (finish!.y + finish!.height / 2))).toBeLessThanOrEqual(1);
+  }
 });

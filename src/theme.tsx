@@ -49,7 +49,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setResolvedTheme(nextResolved);
       document.documentElement.dataset.theme = nextResolved;
       document.documentElement.style.colorScheme = nextResolved;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", nextResolved === "dark" ? "#000000" : "#ffffff");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", nextResolved === "dark" ? "#15201b" : "#f7f7ed");
     };
 
     apply();

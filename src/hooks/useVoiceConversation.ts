@@ -30,6 +30,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   const microphone = useMicrophoneHealth();
 
   const sessionActive = useRef(false);
+  const ignoreCurrentTurn = useRef(false);
   const restartRequested = useRef(false);
   const mountedRef = useRef(true);
   const toggleRef = useRef<() => void>(() => {});
@@ -151,6 +152,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     }
 
     restartRequested.current = false;
+    ignoreCurrentTurn.current = false;
     sessionActive.current = true;
     setPhase("starting", messagesRef.current.voice.startingMicrophone, "");
     void (async () => {
@@ -159,12 +161,14 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
           locale,
           12_000,
           game.players.map((player) => player.name),
-          () => setPhase("listening", messagesRef.current.voice.listening),
-          (partial) => setPhase("listening", `“${partial}”`),
+          () => { if (!ignoreCurrentTurn.current && mountedRef.current) setPhase("listening", messagesRef.current.voice.listening); },
+          (partial) => { if (!ignoreCurrentTurn.current && mountedRef.current) setPhase("listening", `“${partial}”`); },
         );
+        if (ignoreCurrentTurn.current || !mountedRef.current) return;
         setPhase("parsing", messagesRef.current.voice.phase.parsing, transcript);
         handleTranscript(transcript);
       } catch (error) {
+        if (ignoreCurrentTurn.current || !mountedRef.current) return;
         const code = getSpeechErrorCode(error);
         if (code !== "aborted") setPhase("error", friendlyError(code));
         else if (statusRef.current.phase === "starting" || statusRef.current.phase === "listening") {
@@ -183,19 +187,35 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
   toggleRef.current = toggle;
 
   useEffect(() => {
-    if (!sessionActive.current) return;
+    if (!sessionActive.current || ignoreCurrentTurn.current) return;
     if (microphone.problem === "no-voice") setPhase("listening", messages.voice.noVoice);
     if (microphone.problem === "pcm-stalled") setPhase("error", messages.voice.pcmStalled);
     if (microphone.problem === "microphone-interrupted") setPhase("error", messages.voice.microphoneInterrupted);
   }, [microphone.problem, messages]);
 
-  const cancelDraft = useCallback(() => {
-    setDraftEditorOpen(false);
-    setStatus({ phase: "idle", transcript: "", message: messagesRef.current.voice.roundCancelled });
-  }, []);
+  const stop = () => {
+    if (!sessionActive.current) return;
+    finishListening();
+    setPhase("parsing", messagesRef.current.voice.phase.parsing);
+  };
 
-  const confirmDraft = useCallback(() => {
-    const scores = draftRef.current;
+  const cancelDraft = () => {
+    if (sessionActive.current) {
+      ignoreCurrentTurn.current = true;
+      restartRequested.current = false;
+      stopAudio();
+    }
+    setDraftEditorOpen(false);
+    setPhase("idle", messagesRef.current.voice.draftPaused, "");
+  };
+
+  const discardDraft = () => {
+    cancelDraft();
+    clearDraft();
+    setPhase("idle", messagesRef.current.voice.roundCancelled, "");
+  };
+
+  const confirmDraft = useCallback((scores = draftRef.current) => {
     if (!scores) return;
     const source = draftSourceRef.current;
     if (onAddRound(scores, source) === false) return;
@@ -212,7 +232,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     syncDraft(next);
     const playerName = game.players.find((player) => player.id === playerId)?.name;
     if (playerName) markMentioned([playerName]);
-    setPhase("idle", messagesRef.current.voice.roundReady);
+    if (!sessionActive.current) setPhase("idle", messagesRef.current.voice.roundReady);
   }, [game.players]);
 
   const nudgeDraftScore = useCallback((playerId: PlayerId, delta: number) => {
@@ -224,7 +244,7 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     syncDraft(next);
     const playerName = game.players.find((player) => player.id === playerId)?.name;
     if (playerName) markMentioned([playerName]);
-    setPhase("idle", messagesRef.current.voice.roundReady);
+    if (!sessionActive.current) setPhase("idle", messagesRef.current.voice.roundReady);
   }, [game.players]);
 
   const openManualDraft = useCallback(() => {
@@ -251,7 +271,9 @@ export function useVoiceConversation({ game, locale, onAddRound }: Options) {
     supported: supportsRecognition(),
     microphone,
     toggle,
+    stop,
     cancelDraft,
+    discardDraft,
     confirmDraft,
     updateDraftScore,
     nudgeDraftScore,
