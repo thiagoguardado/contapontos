@@ -93,7 +93,7 @@ export default function HomePage() {
   return (
     <main className="page home-page">
       <header className="home-header">
-        <img className="home-app-icon" src={`${import.meta.env.BASE_URL}pwa-192.png`} alt="" width={52} height={52} />
+        <img className="home-app-icon" src={`${import.meta.env.BASE_URL}app-mark.png`} alt="" width={44} height={44} />
         <div className="header-actions">
           <HelpButton onClick={() => setMenu("help")} />
           <button className="icon-button" aria-label={messages.common.settings} onClick={() => setMenu("settings")}><Icon name="settings" /></button>

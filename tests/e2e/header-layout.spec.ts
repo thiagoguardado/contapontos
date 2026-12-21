@@ -12,7 +12,9 @@ test("keeps the headers, match details, and ranking aligned across widths", asyn
   await page.reload();
 
   await expect(page.locator(".home-hero").getByRole("heading", { level: 1, name: "ContaPontos", exact: true })).toBeVisible();
-  await expect(page.locator(".home-header img")).toHaveJSProperty("naturalWidth", 192);
+  const mark = page.locator(".home-header img");
+  await expect(mark).toHaveAttribute("src", /\/app-mark\.png$/);
+  await expect(mark).toHaveJSProperty("naturalWidth", 96);
 
   const viewportWidth = page.viewportSize()!.width;
   await page.getByRole("link", { name: /new match/i }).click();
