@@ -11,6 +11,10 @@ function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0 });
+    const updateScrollState = () => document.documentElement.toggleAttribute("data-scrolled", window.scrollY > 0);
+    updateScrollState();
+    window.addEventListener("scroll", updateScrollState, { passive: true });
+    return () => window.removeEventListener("scroll", updateScrollState);
   }, [pathname]);
   return null;
 }

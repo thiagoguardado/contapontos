@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { HelpButton, HelpModal } from "../components/HelpModal";
 import { Icon } from "../components/Icon";
@@ -31,6 +31,30 @@ export default function HomePage() {
   const [selected, setSelected] = useState<Game | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [feedback, setFeedback] = useState("");
+  const [showQuickStart, setShowQuickStart] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const newGameRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    const header = headerRef.current;
+    const action = newGameRef.current;
+    if (!header || !action) return;
+
+    let observer: IntersectionObserver | undefined;
+    const headerSize = new ResizeObserver(() => {
+      observer?.disconnect();
+      const headerHeight = header.offsetHeight;
+      observer = new IntersectionObserver(([entry]) => {
+        setShowQuickStart(!entry.isIntersecting && entry.boundingClientRect.bottom <= headerHeight);
+      }, { rootMargin: `-${headerHeight}px 0px 0px` });
+      observer.observe(action);
+    });
+    headerSize.observe(header);
+    return () => {
+      headerSize.disconnect();
+      observer?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     if (!feedback) return;
@@ -92,8 +116,11 @@ export default function HomePage() {
 
   return (
     <main className="page home-page">
-      <header className="home-header">
+      <header className="home-header" ref={headerRef}>
         <img className="home-app-icon" src={`${import.meta.env.BASE_URL}app-mark.png`} alt="" width={44} height={44} />
+        <Link className="primary-button home-quick-start" to="/games/new" data-visible={showQuickStart}>
+          <Icon name="plus" size={16} />{messages.home.newGame}
+        </Link>
         <div className="header-actions">
           <HelpButton onClick={() => setMenu("help")} />
           <button className="icon-button" aria-label={messages.common.settings} onClick={() => setMenu("settings")}><Icon name="settings" /></button>
@@ -130,7 +157,7 @@ export default function HomePage() {
           <h1 id="hero-title">{messages.meta.title}</h1>
           <p>{messages.home.tagline}</p>
         </div>
-        <Link className="new-game-card" to="/games/new">
+        <Link className="new-game-card" to="/games/new" ref={newGameRef}>
           <Icon name="plus" />
           <strong>{messages.home.newGame}</strong>
           <Icon name="arrow" />

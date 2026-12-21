@@ -375,13 +375,15 @@ function Match({ game, actions }: { game: Game; actions: MatchActions }) {
 
       {!actions.storageHealthy && <p className="alert" role="alert">{messages.home.storageError}</p>}
 
-      <nav className="game-nav" aria-label={messages.game.navigation}>
-        {panels.map(({ id, icon, label }) => (
-          <button type="button" key={id} className={panel === id ? "active" : ""} aria-pressed={panel === id} onClick={() => setPanel(id)}>
-            <Icon name={icon} size={18} /><span>{messages.game[label]}</span>
-          </button>
-        ))}
-      </nav>
+      <div className="game-nav-dock">
+        <nav className="game-nav" aria-label={messages.game.navigation}>
+          {panels.map(({ id, icon, label }) => (
+            <button type="button" key={id} className={panel === id ? "active" : ""} aria-pressed={panel === id} onClick={() => setPanel(id)}>
+              <Icon name={icon} size={18} /><span>{messages.game[label]}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
 
       <section className="scoreboard-shell">
         {editingFinished && <div className="editing-banner">

@@ -40,7 +40,10 @@
 }
 
 :root[data-theme="christmas"] body {
-  background-image: radial-gradient(ellipse at 50% 0%, #382544 0%, transparent 58%);
+  --glow-start: calc(var(--top-safe) + var(--home-header-height));
+  background-image:
+    linear-gradient(var(--page) var(--glow-start), transparent calc(var(--glow-start) + 88px)),
+    radial-gradient(ellipse at 50% 0%, #382544 0%, transparent 58%);
 }
 
 :root[data-theme="christmas"] :is(.home-hero, .match-hero) {

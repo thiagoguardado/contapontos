@@ -16,7 +16,21 @@ test("keeps the headers, match details, and ranking aligned across widths", asyn
   await expect(mark).toHaveAttribute("src", /\/app-mark\.png$/);
   await expect(mark).toHaveJSProperty("naturalWidth", 96);
 
-  const viewportWidth = page.viewportSize()!.width;
+  const originalViewport = page.viewportSize()!;
+  const viewportWidth = originalViewport.width;
+  for (const width of [320, 375, 513]) {
+    await page.setViewportSize({ width, height: 667 });
+    const [copy, dice, action] = await Promise.all([
+      page.locator(".hero-copy").boundingBox(),
+      page.locator(".hero-dice").boundingBox(),
+      page.locator(".new-game-card").boundingBox(),
+    ]);
+    expect(copy!.x + copy!.width).toBeLessThan(dice!.x);
+    const actionGap = action!.y - Math.max(copy!.y + copy!.height, dice!.y + dice!.height);
+    expect(actionGap).toBeGreaterThanOrEqual(16);
+    expect(actionGap).toBeLessThanOrEqual(24);
+  }
+  await page.setViewportSize(originalViewport);
   await page.getByRole("link", { name: /new match/i }).click();
   expectCentered(await page.locator(".topbar > span").boundingBox(), viewportWidth);
 

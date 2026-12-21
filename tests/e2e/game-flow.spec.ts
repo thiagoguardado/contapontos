@@ -254,7 +254,7 @@ test("keeps score controls touch-sized while allowing pinch zoom", async ({ page
 
 test("keeps confirmation reachable with many players in a small viewport", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
     const players = Array.from({ length: 15 }, (_, index) => ({ id: `p${index}`, name: `Player ${index + 1}` }));
     localStorage.setItem("score-tracker:state:v1", JSON.stringify({
       version: 1,
@@ -264,6 +264,21 @@ test("keeps confirmation reachable with many players in a small viewport", async
   await page.reload();
   await page.getByRole("region", { name: "Resume match" }).getByRole("link").click();
   await expect(page.getByRole("button", { name: "Finish", exact: true })).toBeInViewport();
+  await page.addStyleTag({ content: ":root { --top-safe: 47px }" });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const header = page.locator(".game-topbar");
+  await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
+  await expect(header).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const tabsDock = page.locator(".game-nav-dock");
+  await expect(tabsDock).toHaveCSS("top", "115px");
+  await expect(tabsDock).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const tabs = page.getByRole("navigation");
+  await expect.poll(async () => (await tabs.boundingBox())?.y).toBe(119);
+  const homeButton = header.getByRole("link", { name: "Home" });
+  expect((await homeButton.boundingBox())!.y).toBeGreaterThan(47);
+  await header.getByRole("button", { name: "Match options" }).click();
+  await expect(page.getByRole("dialog", { name: "Match options" })).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   const add = page.getByRole("button", { name: "Add round" });
   await expect(add).toBeInViewport();
   await add.click();
@@ -301,8 +316,9 @@ test("asks for microphone permission when dictation is used", async ({ page }) =
   await expect.poll(requests).toBe(1);
 });
 
-test("scrolls the full Home page and keeps saved matches usable", async ({ page }) => {
-  await page.evaluate(() => {
+test("scrolls the full Home page and keeps saved matches usable", async ({ page, hasTouch }) => {
+  await page.setViewportSize({ width: 320, height: 650 });
+  await page.addInitScript(() => {
     const games = Array.from({ length: 20 }, (_, index) => ({
       id: `history-${index}`,
       name: `Card night ${index}`,
@@ -314,12 +330,32 @@ test("scrolls the full Home page and keeps saved matches usable", async ({ page 
     localStorage.setItem("score-tracker:state:v1", JSON.stringify({ version: 1, games }));
   });
   await page.reload();
+  const header = page.locator(".home-header");
+  const quickStart = header.getByRole("link", { name: "New match" });
+  await expect(quickStart).toBeHidden();
   const oldest = page.getByRole("link", { name: /Card night 0 / });
   await oldest.scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
+  await expect(header).not.toHaveCSS("box-shadow", "none");
+  await expect(quickStart).toBeInViewport();
+  const settings = (await header.getByRole("button", { name: "Settings" }).boundingBox())!;
+  // Playwright's locator click can scroll the document to center a sticky target.
+  const x = settings.x + settings.width / 2;
+  const y = settings.y + settings.height / 2;
+  if (hasTouch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await expect(oldest).toBeInViewport();
   await page.getByRole("button", { name: "Match options: Card night 0" }).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(oldest).toHaveCount(0);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(quickStart).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await quickStart.click();
+  await expect(page.getByLabel("Player 1 name")).toBeVisible();
 });

@@ -37,6 +37,9 @@
   --gutter: clamp(14px, 4.7vw, 24px);
   --top-safe: env(safe-area-inset-top, 0px);
   --bottom-safe: env(safe-area-inset-bottom, 0px);
+  --home-header-height: 76px;
+  --topbar-height: 68px;
+  --game-nav-top: calc(var(--top-safe) + var(--topbar-height));
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
 
@@ -61,7 +64,8 @@
 }
 
 * { box-sizing: border-box; }
-html { touch-action: manipulation; scroll-padding: 84px 0 128px; }
+html { touch-action: manipulation; background-color: var(--page); scroll-padding: calc(var(--top-safe) + 84px) 0 128px; }
+html:has(.game-page) { scroll-padding-top: calc(var(--game-nav-top) + 76px); }
 html:has(.sheet[open]) { overflow: hidden; }
 body { margin: 0; min-width: 0; background: var(--page); color: var(--ink); }
 button, input, select { font: inherit; }
@@ -93,17 +97,29 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 :where(button:not(:disabled), .icon-button, .new-game-card, .game-card-main, .menu-item):active { transform: scale(.97); }
 
 .page {
+  --page-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+  --page-right: max(var(--gutter), env(safe-area-inset-right, 0px));
   width: min(100%, var(--width));
   min-height: 100vh;
   min-height: 100dvh;
   margin-inline: auto;
-  padding: var(--top-safe) max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left));
+  padding-inline: var(--page-left) var(--page-right);
   display: flex;
   flex-direction: column;
 }
 
+.home-header, .topbar, .game-nav-dock {
+  position: sticky;
+  z-index: 3;
+  flex: none;
+  margin-inline: calc(-1 * var(--page-left)) calc(-1 * var(--page-right));
+  background-color: var(--page);
+  transition: box-shadow 160ms ease;
+}
 .home-header, .topbar {
-  min-height: 76px;
+  top: 0;
+  min-height: calc(var(--top-safe) + var(--home-header-height));
+  padding: var(--top-safe) var(--page-right) 0 var(--page-left);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -112,9 +128,12 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 .topbar {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
-  min-height: 68px;
+  min-height: calc(var(--top-safe) + var(--topbar-height));
   text-align: center;
   font-weight: 750;
+}
+[data-scrolled] :is(.home-header, .topbar, .game-nav-dock) {
+  box-shadow: 0 5px 14px #05091638;
 }
 .header-actions, .row-actions { display: flex; align-items: center; gap: 6px; }
 .tile-icon, .avatar, .player-number, .rank-position {
@@ -160,6 +179,23 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
   border-color: var(--primary-border);
   color: var(--primary-ink);
 }
+.home-quick-start {
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px 10px;
+  gap: 5px;
+  border-radius: 14px;
+  font-size: .88rem;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(5px);
+  transition: opacity 180ms var(--ease), transform 180ms var(--ease), visibility 180ms;
+}
+.home-quick-start[data-visible="true"] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
 .secondary-button, .main-mic { background: var(--surface); border-color: var(--line); color: var(--ink); }
 .secondary-button.danger-text { color: var(--danger); }
 .danger-button { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
@@ -185,9 +221,9 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 }
 .home-hero {
   display: grid;
-  align-content: space-between;
-  gap: 23px;
-  min-height: 262px;
+  grid-template-columns: minmax(0, 1fr) clamp(80px, 34%, 176px);
+  align-items: start;
+  gap: clamp(16px, 4.5vw, 24px) clamp(8px, 2.5vw, 18px);
   padding: 24px 18px 18px;
   border-radius: 27px;
   background-image: radial-gradient(ellipse at 93% 23%, var(--hero-glow) 0, transparent 61%);
@@ -205,24 +241,25 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 }
 .hero-dice {
   z-index: -1;
-  position: absolute;
-  width: clamp(100px, 42%, 185px);
+  grid-area: 1 / 2;
+  align-self: center;
+  width: 100%;
   aspect-ratio: 1;
-  top: 16px;
-  right: 3px;
   background: url("./dice-hero.webp") center / contain no-repeat;
   filter: drop-shadow(0 13px 10px #071a1488);
   animation: dice-in 660ms var(--ease) both;
 }
-.hero-copy { position: relative; max-width: 67%; }
+.hero-copy { position: relative; grid-area: 1 / 1; }
 .hero-copy h1 {
   font-size: clamp(1.65rem, 8.4vw, 3.125rem);
   line-height: 1.04;
   font-weight: 800;
   letter-spacing: -.045em;
+  overflow-wrap: anywhere;
 }
 .hero-copy p { color: var(--hero-muted); margin-top: 13px; max-width: 15em; line-height: 1.4; font-size: .96rem; }
 .new-game-card {
+  grid-column: 1 / -1;
   padding-inline: 15px;
   min-height: 56px;
   justify-content: start;
@@ -480,14 +517,15 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 }
 .celebrating::after { animation: finish-spark 720ms var(--ease); }
 
+.game-nav-dock {
+  top: var(--game-nav-top);
+  margin-top: 11px;
+  padding: 4px var(--page-right) 8px var(--page-left);
+}
 .game-nav {
-  z-index: 2;
-  position: sticky;
-  top: var(--top-safe);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
-  margin-top: 15px;
   padding: 4px;
   background: var(--soft);
   border-radius: 17px;
@@ -729,18 +767,14 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 }
 @media (max-width: 359px) {
   .header-actions { gap: 4px; }
-  .home-hero { min-height: 232px; padding: 19px 13px 13px; }
-  .hero-copy { max-width: 72%; }
-  .hero-dice { right: 0; top: 18px; width: 39%; }
-  .hero-copy p { max-width: 11em; }
+  .home-hero { padding: 19px 13px 13px; }
   .dock-bar :is(.primary-button, .main-mic) { gap: 5px; padding-inline: 6px; font-size: .91rem; }
   .rank-score { font-size: 1.15rem; }
   .ranking-row { gap: 5px; }
   .ranking-order-select > svg { display: none; }
 }
 @media (min-width: 620px) {
-  .home-hero { min-height: 300px; padding: 27px 24px 22px; }
-  .hero-dice { right: 18px; top: 8px; width: min(42%, 227px); }
+  .home-hero { padding: 27px 24px 22px; }
   .sheet { bottom: calc(var(--sheet-inset, 0px) + 10px); border-radius: 23px; }
 }
 @media (hover: hover) {
