@@ -1,0 +1,176 @@
+:root[data-theme="summer"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path fill='%2325c5ce' d='M0 0h120v6Q105 0 90 6T60 6T30 6T0 6Z'/><path fill='%23affff5' d='M0 0h120v3q-15 6-30 0T60 3T30 3T0 3Z'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><circle cx='12' cy='12' r='10' fill='%239aefff' fill-opacity='.4' stroke='%230cacc8' stroke-width='2'/><path d='M5 12q1-6 7-7' stroke='white' stroke-width='3'/></svg>");
+  --motion: monthly-rise;
+  --travel-time: 15s;
+  --particle-size: 17px;
+}
+
+:root[data-theme="carnival"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path stroke='%23ff68b5' stroke-width='4' d='m6 2 5 6m45-6 8 4m40-3 6 5'/><path stroke='%2359efeb' stroke-width='4' d='m21 8 7-6m55 5 5-6'/><circle cx='42' cy='5' r='4' fill='%23ffe176'/><circle cx='74' cy='2' r='3' fill='%23ff963c'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><rect x='5' y='1' width='13' height='22' rx='2' fill='%23ff69c9'/></svg>");
+  --motion: monthly-tumble;
+  --travel-time: 9s;
+  --particle-size: 12px;
+}
+
+:root[data-theme="autumn"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path fill='%23e57331' d='M0 0q10 17 25 4L16 0M53 0q3 12 20 10L67 0M94 0q8 12 21 2L102 0'/><path fill='%23ffbe45' d='M20 0q3 9 14 10L40 0M70 0q7 13 23 0'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path fill='%23d65a13' d='M3 20Q0 3 22 1q1 22-19 19'/><path stroke='%23ffbc42' stroke-width='2' d='m1 23 16-17M8 16l-1-6m4 3 6 1'/></svg>");
+  --motion: monthly-tumble;
+  --travel-time: 15s;
+  --particle-size: 19px;
+}
+
+:root[data-theme="rain"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path fill='%2385caff' d='M0 0h120v3H0zM14 2q6 16 11 0M73 2q4 11 9 0'/><path fill='%23d6f4ff' d='M40 1q4 20 10 0M102 2q5 14 9 0'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path stroke='%233389d9' stroke-width='2' stroke-linecap='round' d='M14 1 9 22'/></svg>");
+  --motion: monthly-shower;
+  --travel-time: 3s;
+  --particle-size: 21px;
+}
+
+:root[data-theme="coffee"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path fill='%23b8764d' d='M0 0h120v4q-15 11-30 2T60 4T30 5T0 4Z'/><path fill='%23f6ce9b' d='M0 0h120v2q-15 7-30 1T60 2T30 3T0 2Z'/><circle fill='%23ffe6bd' cx='44' cy='8' r='2'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path stroke='%23ffe4bc' stroke-width='2' stroke-linecap='round' d='M10 23C1 15 22 10 12 1m4 20q-3-4 3-9'/></svg>");
+  --motion: monthly-steam;
+  --travel-time: 12s;
+  --particle-size: 24px;
+}
+
+:root[data-theme="junina"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path stroke='%23ffd7a4' d='M0 1q60 5 120 0'/><path fill='%23ff5668' d='M2 1h20v11L12 7 2 12zM74 3h20v11L84 9l-10 5z'/><path fill='%23ffd14c' d='M26 2h20v11L36 8l-10 5zM98 1h20v11l-10-5-10 5z'/><path fill='%234bdfdb' d='M50 3h20v11L60 9l-10 5z'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path fill='%23ff6537' d='M12 0 22 8 15 19H9L2 8Z'/><path fill='%23ffde58' d='M12 0 16 8 12 19 8 8Z'/><path stroke='%23ffcf56' stroke-width='2' d='M9 22h6'/></svg>");
+  --motion: monthly-rise;
+  --travel-time: 19s;
+  --particle-size: 23px;
+}
+
+:root[data-theme="winter"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path fill='%2378c9ee' d='M0 0h120l-7 8-6-6-8 11-6-10-9 5-9-6-7 8-6-8-8 4-6-4-9 12-7-11-8 6-8-7-8 8Z'/><path fill='%23def9ff' d='M0 0h120v2L98 6 86 2 69 5 50 1 39 8 28 2 6 5Z'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path stroke='%23c2f6ff' stroke-width='2' d='M12 0v24M2 6l20 12M2 18 22 6M7 3l5 4 5-4M7 21l5-4 5 4'/></svg>");
+  --motion: monthly-tumble;
+  --travel-time: 20s;
+  --particle-size: 16px;
+}
+
+:root[data-theme="kites"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path stroke='%2374d7ff' stroke-width='2' d='M0 1q30 12 60 0t60 0'/><path fill='%23ff7f52' d='M19 1l10 5 10-4v10L29 7l-10 4z'/><path fill='%23ffdc54' d='M74 0l10 4 10-4v10L84 5l-10 4z'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path stroke='%232470ac' d='M12 16q-6 3 2 4t0 4'/><path fill='%23ff572e' d='M12 0 21 6 12 17 3 6Z'/><path fill='%23ffcb25' d='M12 0v6H3zm0 6h9l-9 11z'/></svg>");
+  --motion: monthly-rise;
+  --travel-time: 14s;
+  --particle-size: 25px;
+}
+
+:root[data-theme="spring"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path fill='%237ab771' d='M0 0q12 15 28 0M51 0q14 12 27 0M96 0q10 10 22 0'/><g fill='%23ff81b5'><circle cx='26' cy='3' r='5'/><circle cx='36' cy='3' r='5'/><circle cx='31' cy='8' r='5'/><circle cx='85' cy='2' r='7'/></g><circle cx='31' cy='4' r='3' fill='%23ffe78c'/><circle cx='85' cy='2' r='3' fill='%23ffe78c'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path fill='%23ed5197' d='M4 21Q-3 2 13 2l2 4 4-2q8 14-15 17'/><path fill='%23ffafc6' d='M4 21Q5 10 15 6Q12 18 4 21'/></svg>");
+  --motion: monthly-tumble;
+  --travel-time: 14s;
+  --particle-size: 16px;
+}
+
+:root[data-theme="halloween"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path stroke='%23dbc7ff' d='M0 0q30 22 60 0t60 0M0 0q30 11 60 0M30 0v11M12 0l3 8M48 0l-3 8'/><path fill='%23ff9e39' d='m88 0 2 4 5 1-5 2-2 5-2-5-5-2 5-1z'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path fill='%23d896ff' d='M0 4q6 0 10 6V6l2 2 2-2v4Q18 4 24 4l-2 10q-5-3-6 2-3-1-4 4-1-5-4-4-1-5-6-2Z'/></svg>");
+  --motion: monthly-flight;
+  --travel-time: 18s;
+  --particle-size: 25px;
+}
+
+:root[data-theme="sunset"] {
+  --trim: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 14' fill='none'><path fill='%23ff7852' d='M0 0h120v5H0z'/><path fill='%23ffcf67' d='M0 0h120v2H0zM44 0a12 12 0 0 0 24 0'/><path stroke='%23ff9b55' d='M43 6h26M47 9h18'/></svg>");
+  --particle: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path fill='%23ff8d12' d='m12 0 3 9 9 3-9 3-3 9-3-9-9-3 9-3z'/><circle fill='%23fff1aa' cx='12' cy='12' r='3'/></svg>");
+  --motion: monthly-glow;
+  --travel-time: 10s;
+  --particle-size: 17px;
+}
+
+:root[data-monthly] :is(.home-hero, .match-hero) {
+  background-image: var(--trim), radial-gradient(ellipse at 93% 20%, var(--hero-glow), transparent 62%);
+  background-size: 120px 14px, cover;
+  background-repeat: repeat-x, no-repeat;
+}
+
+:root[data-monthly] :is(.sheet, .game-card) {
+  background-image: var(--trim);
+  background-repeat: repeat-x;
+  background-size: 78px 9px;
+}
+
+.monthly-effects {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.monthly-effects span {
+  --duration: calc(var(--travel-time) * var(--speed));
+  position: absolute;
+  left: var(--position);
+  width: calc(var(--particle-size) * var(--scale));
+  aspect-ratio: 1;
+  background: var(--particle) center / contain no-repeat;
+  opacity: var(--alpha);
+  animation: var(--motion) var(--duration) linear calc(var(--duration) * var(--phase)) infinite;
+}
+
+[data-theme="carnival"] .monthly-effects span:nth-child(3n) { filter: hue-rotate(100deg); }
+[data-theme="carnival"] .monthly-effects span:nth-child(3n + 1) { filter: hue-rotate(215deg); }
+[data-theme="autumn"] .monthly-effects span:nth-child(even) { filter: hue-rotate(24deg); }
+[data-theme="spring"] .monthly-effects span:nth-child(even) { filter: hue-rotate(36deg); }
+
+:is([data-theme="kites"], [data-theme="junina"], [data-theme="coffee"], [data-theme="halloween"]) .monthly-effects span:nth-child(n+9) {
+  display: none;
+}
+
+[data-theme="halloween"] .monthly-effects span {
+  left: 0;
+  top: var(--position);
+}
+
+@keyframes monthly-rise {
+  0% { transform: translate3d(0, 105vh, 0) rotate(-12deg); }
+  35% { transform: translate3d(var(--sway), 66vh, 0) rotate(12deg); }
+  70% { transform: translate3d(0, 28vh, 0) rotate(-12deg); }
+  100% { transform: translate3d(var(--sway), -40px, 0) rotate(12deg); }
+}
+
+@keyframes monthly-tumble {
+  0% { transform: translate3d(0, -40px, 0); }
+  33% { transform: translate3d(var(--sway), 31vh, 0) rotate(145deg); }
+  67% { transform: translate3d(0, 68vh, 0) rotate(290deg); }
+  100% { transform: translate3d(var(--sway), 105vh, 0) rotate(440deg); }
+}
+
+@keyframes monthly-shower {
+  from { transform: translate3d(12vh, -40px, 0); }
+  to { transform: translate3d(-12vh, 105vh, 0); }
+}
+
+@keyframes monthly-steam {
+  0% { opacity: 0; transform: translate3d(0, 100vh, 0) scale(.6); }
+  35% { opacity: var(--alpha); transform: translate3d(var(--sway), 64vh, 0); }
+  100% { opacity: 0; transform: translate3d(0, 4vh, 0) scale(1.6); }
+}
+
+@keyframes monthly-flight {
+  0% { transform: translate3d(-40px, 0, 0) rotate(-12deg); }
+  25% { transform: translate3d(23vw, var(--sway), 0) rotate(15deg); }
+  50% { transform: translate3d(50vw, 0, 0) rotate(-12deg); }
+  75% { transform: translate3d(76vw, var(--sway), 0) rotate(15deg); }
+  100% { transform: translate3d(105vw, 0, 0) rotate(-12deg); }
+}
+
+@keyframes monthly-glow {
+  0% { opacity: 0; transform: translate3d(0, 98vh, 0) scale(.5); }
+  20%, 65% { opacity: var(--alpha); }
+  40% { opacity: .08; }
+  100% { opacity: 0; transform: translate3d(var(--sway), 0, 0) scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .monthly-effects { display: none; }
+}

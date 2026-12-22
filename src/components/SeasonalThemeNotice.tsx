@@ -32,7 +32,7 @@ type NoticeMode = "automatic" | "available" | "trial";
 
 export function SeasonalThemeNotice({ onOpenSettings }: { onOpenSettings: () => void }) {
   const { theme, season, seasonalMode } = useTheme();
-  if (!season || theme === season.theme) return null;
+  if (theme === season.theme) return null;
   return <SeasonNotice key={season.id} season={season} mode={seasonalMode ?? "available"} onOpenSettings={onOpenSettings} />;
 }
 

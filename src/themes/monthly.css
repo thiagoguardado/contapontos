@@ -1,0 +1,177 @@
+:root[data-theme="summer"] {
+  --monthly-dice: url("./dice-summer.webp");
+  --page: #fff6df;
+  --accent: #00646c;
+  --hero: #004559;
+  --hero-glow: #007e88;
+  --hero-accent: #ffcc67;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><circle cx='19' cy='18' r='10' fill='%23ffdd72'/><path d='M0 40q8-8 16 0t16 0t16 0t16 0M0 49q8-8 16 0t16 0t16 0t16 0' stroke='%2382f4ff'/></svg>");
+}
+
+:root[data-theme="carnival"] {
+  --monthly-dice: url("./dice-carnival.webp");
+  --page: #221037;
+  --accent: #ffafe1;
+  --hero: #421462;
+  --hero-glow: #982778;
+  --hero-accent: #5ef2db;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><path d='M9 5q22 4 7 14t8 15' stroke='%23ffdf41' stroke-width='4'/><path d='m41 29 8-9M12 50l8 6' stroke='%2361ffe3' stroke-width='5'/><circle cx='52' cy='52' r='4' fill='%23ff6db4'/></svg>");
+}
+
+:root[data-theme="autumn"] {
+  --monthly-dice: url("./dice-autumn.webp");
+  --page: #fff1de;
+  --accent: #923916;
+  --hero: #57241c;
+  --hero-glow: #ac4c20;
+  --hero-accent: #ffc479;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><path fill='%23ffc764' d='M8 32Q-2 8 33 4q4 30-25 28'/><path stroke='%23ffe8ad' d='m5 37 20-24'/><path fill='%23ff8753' d='M56 59Q33 58 37 36q25 1 19 23'/></svg>");
+}
+
+:root[data-theme="rain"] {
+  --monthly-dice: url("./dice-rain.webp");
+  --page: #edf5fc;
+  --accent: #235398;
+  --hero: #152f59;
+  --hero-glow: #416b9c;
+  --hero-accent: #a3eaff;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><path stroke='%23adeaff' d='m13 4-6 11m43 5-9 16M24 48l-4 8'/><path fill='%23d8efff' d='M25 13q-12 18 0 18t0-18M54 44q-9 13 0 13t0-13'/></svg>");
+}
+
+:root[data-theme="coffee"] {
+  --monthly-dice: url("./dice-coffee.webp");
+  --page: #261914;
+  --accent: #f4c99b;
+  --hero: #402019;
+  --hero-glow: #905434;
+  --hero-accent: #ffdaa9;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><g transform='rotate(32 19 19)'><ellipse cx='19' cy='19' rx='10' ry='15' fill='%23ffc485'/><path stroke='%23602f22' d='M19 4c-10 11 10 19 0 30'/></g><path stroke='%23ffdab4' d='M37 43h17q0 14-8 14t-9-14M54 45q9 0 0 7'/></svg>");
+}
+
+:root[data-theme="junina"] {
+  --monthly-dice: url("./dice-junina.webp");
+  --page: #102445;
+  --accent: #ffdb83;
+  --hero: #112e60;
+  --hero-glow: #8e3242;
+  --hero-accent: #ffbc52;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><path stroke='%23ffe1a3' d='M0 5q32 12 64 0'/><path fill='%23ffab44' d='M2 7l17 3v20l-8-7-9 4z'/><path fill='%23ff5367' d='M24 11h17v20l-9-6-8 6z'/><path fill='%236beede' d='M46 10l16-3v20l-8-4-8 7z'/></svg>");
+}
+
+:root[data-theme="winter"] {
+  --monthly-dice: url("./dice-winter.webp");
+  --page: #101e31;
+  --accent: #a7dfff;
+  --hero: #142d50;
+  --hero-glow: #286492;
+  --hero-accent: #b8ecff;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><path stroke='%23caedff' d='M20 3v34M5 12l30 16M5 28l30-16M14 7l6 6 6-6M14 33l6-6 6 6'/><path fill='%23fff' d='m49 38 3 9 8 3-8 2-3 9-3-9-8-2 8-3z'/></svg>");
+}
+
+:root[data-theme="kites"] {
+  --monthly-dice: url("./dice-kites.webp");
+  --page: #e9faff;
+  --accent: #125681;
+  --hero: #104569;
+  --hero-glow: #256c98;
+  --hero-accent: #ffae8a;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><path stroke='%23fff' d='M17 36q-3 17 17 15t20 9'/><path fill='%23ff8958' d='M17 3 32 16 17 38 3 16z'/><path fill='%23ffe082' d='M17 3v13H3zm0 13h15L17 38z'/></svg>");
+}
+
+:root[data-theme="spring"] {
+  --monthly-dice: url("./dice-spring.webp");
+  --page: #fff1f6;
+  --accent: #92245b;
+  --hero: #5b2049;
+  --hero-glow: #a04072;
+  --hero-accent: #ffcae3;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><g fill='%23ffbad9'><circle cx='18' cy='10' r='8'/><circle cx='10' cy='19' r='8'/><circle cx='26' cy='19' r='8'/><circle cx='18' cy='27' r='8'/></g><circle cx='18' cy='18' r='6' fill='%23ffe68b'/><path fill='%23a6f5b5' d='M38 57q0-19 21-19 0 18-21 19'/></svg>");
+}
+
+:root[data-theme="halloween"] {
+  --monthly-dice: url("./dice-halloween.webp");
+  --page: #1d1429;
+  --accent: #ffc184;
+  --hero: #321747;
+  --hero-glow: #6e3685;
+  --hero-accent: #ffae59;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><path fill='%23ffb352' d='M3 12l10 5q6-7 12 0l11-5-3 12q-9-3-14 8-5-11-13-8z'/><path fill='%23fff0be' d='M52 33a12 12 0 1 0 9 18q-19 1-9-18'/></svg>");
+}
+
+:root[data-theme="sunset"] {
+  --monthly-dice: url("./dice-sunset.webp");
+  --page: #fff0e9;
+  --accent: #a52b49;
+  --hero: #521d46;
+  --hero-glow: #b63c42;
+  --hero-accent: #ffda78;
+  --pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='2'><path fill='%23ffb366' d='M10 34a22 22 0 0 1 44 0z'/><path stroke='%23ffd98b' stroke-width='3' d='M7 40h50M14 47h36M23 54h18'/></svg>");
+}
+
+:root[data-monthly] {
+  --ink: color-mix(in srgb, var(--hero) 65%, black);
+  --surface: color-mix(in srgb, var(--page) 25%, white);
+  --soft: color-mix(in srgb, var(--accent) 7%, var(--page));
+  --muted: color-mix(in srgb, var(--ink) 72%, var(--page));
+  --line: color-mix(in srgb, var(--ink) 19%, var(--page));
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --warm-tile: color-mix(in srgb, var(--hero-accent) 22%, var(--surface));
+  --hero-ink: white;
+  --hero-muted: #fff5ef;
+  --hero-accent-halo: color-mix(in srgb, var(--hero-accent) 20%, transparent);
+  --celebration-glow: color-mix(in srgb, var(--hero-accent) 60%, transparent);
+  --primary-fill: var(--hero-accent);
+  --primary-hover: color-mix(in srgb, var(--primary-fill) 80%, white);
+  --primary-border: color-mix(in srgb, var(--primary-fill) 65%, black);
+  --primary-ink: color-mix(in srgb, var(--hero) 65%, black);
+  --finished-line: var(--primary-border);
+  --leader: var(--warm-tile);
+  --leader-line: var(--primary-border);
+  --leader-ink: var(--ink);
+  --sheet-scrim: #100c1ca8;
+}
+
+:root:is([data-theme="carnival"], [data-theme="coffee"], [data-theme="junina"], [data-theme="winter"], [data-theme="halloween"]) {
+  --ink: #fff8f4;
+  --surface: color-mix(in srgb, var(--page) 93%, white);
+  --danger: #ffb6ae;
+  --danger-soft: #512635;
+  --shadow: 0 14px 44px #09061466;
+}
+
+:root[data-monthly] .season-notice-icon {
+  color: var(--hero-accent);
+  background: var(--hero);
+}
+
+.settings-fields label.theme-select {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.theme-select select {
+  justify-self: end;
+  max-width: 100%;
+}
+
+:root[data-monthly] .hero-dice {
+  background-image: var(--monthly-dice);
+}
+
+:root[data-monthly] .home-hero::before {
+  background-image: var(--pattern);
+  background-size: 76px 76px;
+  opacity: .65;
+  mask-image: linear-gradient(110deg, transparent 25%, black 76%);
+}
+
+:root[data-monthly] .match-hero::after {
+  transform: none;
+  inset: 0 0 0 auto;
+  width: 48%;
+  height: 100%;
+  border: none;
+  border-radius: 0;
+  background: var(--pattern) 0 0 / 62px 62px;
+  mask-image: linear-gradient(to right, transparent, black);
+  opacity: .23;
+}

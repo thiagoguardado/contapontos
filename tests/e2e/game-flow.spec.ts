@@ -87,12 +87,12 @@ test("edits and deletes rounds from history", async ({ page }) => {
 test("persists Portuguese and makes localized fields available", async ({ page }) => {
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByLabel("Language").selectOption("pt-BR");
-  await page.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("button", { name: "Fechar", exact: true }).click();
   await expect(page.getByRole("link", { name: "Nova partida" })).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Configurações" }).click();
   await expect(page.getByLabel("Idioma")).toHaveValue("pt-BR");
-  await page.getByRole("button", { name: "Fechar" }).click();
+  await page.getByRole("button", { name: "Fechar", exact: true }).click();
   await page.getByRole("link", { name: "Nova partida" }).click();
   await expect(page.getByLabel("Nome do jogador 1")).toBeVisible();
 });
@@ -129,15 +129,52 @@ test("moves players in setup and in a match using accessible buttons", async ({ 
 
 test("supports system, light, and persistent dark themes", async ({ page }) => {
   await page.getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByLabel("Theme")).toHaveValue("system");
-  await page.getByLabel("Theme").selectOption("dark");
+  await expect(page.getByLabel("Theme", { exact: true })).toHaveValue("seasonal");
+  await page.getByLabel("Theme", { exact: true }).selectOption("system");
+  await expect(page.getByLabel("Theme", { exact: true })).toHaveValue("system");
+  await page.getByLabel("Theme", { exact: true }).selectOption("dark");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(21, 32, 27)");
   await page.reload();
   await page.getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByLabel("Theme")).toHaveValue("dark");
-  await page.getByLabel("Theme").selectOption("light");
+  await expect(page.getByLabel("Theme", { exact: true })).toHaveValue("dark");
+  await page.getByLabel("Theme", { exact: true }).selectOption("light");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByLabel("Theme", { exact: true }).selectOption("seasonal");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "winter");
+  await page.clock.setFixedTime(new Date(2026, 7, 1, 12));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "kites");
+});
+
+test("decorates monthly cards and respects reduced motion and manual choices", async ({ page }) => {
+  const effects = page.locator(".monthly-effects");
+  const particle = effects.locator("span").first();
+  const trim = () => page.locator(".home-hero").evaluate(element => getComputedStyle(element).backgroundImage);
+  await expect(effects).toHaveCSS("pointer-events", "none");
+  await page.getByRole("button", { name: "Settings" }).click();
+  const select = page.getByRole("combobox", { name: "Theme", exact: true });
+  const trims = new Set<string>();
+  for (const [theme, motion] of Object.entries({
+    summer: "rise", carnival: "tumble", autumn: "tumble", rain: "shower", coffee: "steam",
+    junina: "rise", winter: "tumble", kites: "rise", spring: "tumble", halloween: "flight", sunset: "glow",
+  })) {
+    await select.selectOption(theme);
+    await expect(page.locator(".hero-dice")).toHaveCSS("background-image", new RegExp(`dice-${theme}.*\\.webp`));
+    await expect(particle).toHaveCSS("animation-name", `monthly-${motion}`);
+    await expect(particle).toHaveCSS("background-image", /svg/);
+    const background = await trim();
+    expect(background).toContain("svg");
+    trims.add(background);
+  }
+  expect(trims.size).toBe(11);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(effects).toHaveCSS("display", "none");
+  expect(await trim()).toContain("svg");
+  await select.selectOption("light");
+  await expect(effects).toHaveCount(0);
+  await expect(page.locator(".hero-dice")).toHaveCSS("background-image", /dice-hero/);
+  expect(await trim()).not.toContain("svg");
 });
 
 test("applies the seasonal default for new visitors and announces it once", async ({ page }) => {
@@ -146,7 +183,7 @@ test("applies the seasonal default for new visitors and announces it once", asyn
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
   await expect(page.getByRole("heading", { name: "Christmas theme is active" })).toBeVisible();
-  await expect(page.getByText("Applied through January 6. Switch themes anytime.")).toBeVisible();
+  await expect(page.getByText("Applied through December 31. Switch themes anytime.")).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem("score-tracker:theme"))).toBeNull();
 
   await page.getByRole("button", { name: "Change theme" }).click();
@@ -177,7 +214,7 @@ test("offers a temporary preview while preserving a saved theme across the end o
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
   await expect(page.getByRole("heading", { name: "Trying the Christmas theme" })).toHaveCount(0);
-  await page.clock.setFixedTime(new Date(2027, 0, 7, 12));
+  await page.clock.setFixedTime(new Date(2027, 0, 1, 12));
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("score-tracker:theme"))).toBe("dark");
@@ -209,7 +246,7 @@ test("changes language and Christmas theme from a match without losing pending s
   await page.getByRole("button", { name: "Close" }).click();
 
   await page.getByRole("button", { name: "Match options" }).click();
-  await page.getByLabel("Theme").selectOption("christmas");
+  await page.getByLabel("Theme", { exact: true }).selectOption("christmas");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "christmas");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 24, 47)");
   await expect(page.getByRole("dialog")).toHaveCSS("background-color", "rgb(32, 41, 71)");

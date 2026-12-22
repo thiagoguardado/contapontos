@@ -1,37 +1,24 @@
 import { useEffect, useState } from "react";
 import type { ResolvedTheme } from "../theme";
 
-type MonthDay = readonly [month: number, day: number];
-type SeasonalWindow = { theme: ResolvedTheme; from: MonthDay; through: MonthDay };
+// January through December, in local calendar order.
+export const monthlyThemes = [
+  "summer", "carnival", "autumn", "rain", "coffee", "junina",
+  "winter", "kites", "spring", "halloween", "sunset", "christmas",
+] as const satisfies readonly ResolvedTheme[];
 
-// The first matching window takes priority if two seasons overlap.
-const seasonalWindows: readonly SeasonalWindow[] = [
-  { theme: "christmas", from: [12, 1], through: [1, 6] },
-];
+export type ThemeSeason = { id: string; theme: typeof monthlyThemes[number]; endsOn: Date };
 
-export type ThemeSeason = { id: string; theme: ResolvedTheme; endsOn: Date };
-
-function calendarDay([month, day]: MonthDay): number {
-  return month * 100 + day;
+export function getThemeSeason(date: Date): ThemeSeason {
+  const month = date.getMonth();
+  const year = date.getFullYear();
+  const theme = monthlyThemes[month];
+  // Preserve trials started before the monthly calendar was introduced.
+  const id = theme === "christmas" ? `christmas:${year}:1201` : `${theme}:${year}`;
+  return { theme, id, endsOn: new Date(year, month + 1, 0) };
 }
 
-export function getThemeSeason(date: Date): ThemeSeason | null {
-  const today = calendarDay([date.getMonth() + 1, date.getDate()]);
-  for (const { theme, from, through } of seasonalWindows) {
-    const first = calendarDay(from);
-    const last = calendarDay(through);
-    const crossesNewYear = first > last;
-    const inSeason = crossesNewYear ? today >= first || today <= last : today >= first && today <= last;
-    if (inSeason) {
-      const year = date.getFullYear() - (crossesNewYear && today <= last ? 1 : 0);
-      const endYear = year + (crossesNewYear ? 1 : 0);
-      return { theme, id: `${theme}:${year}:${first}`, endsOn: new Date(endYear, through[0] - 1, through[1]) };
-    }
-  }
-  return null;
-}
-
-export function useThemeSeason(): ThemeSeason | null {
+export function useThemeSeason(): ThemeSeason {
   const [season, setSeason] = useState(() => getThemeSeason(new Date()));
 
   useEffect(() => {
@@ -39,7 +26,7 @@ export function useThemeSeason(): ThemeSeason | null {
     const refresh = () => {
       const now = new Date();
       const next = getThemeSeason(now);
-      setSeason((current) => current?.id === next?.id ? current : next);
+      setSeason((current) => current.id === next.id ? current : next);
       window.clearTimeout(timer);
       const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       timer = window.setTimeout(refresh, midnight.getTime() - now.getTime());

@@ -1,10 +1,22 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { ChristmasSnow } from "./themes/ChristmasSnow";
+import { MonthlyEffects } from "./themes/MonthlyEffects";
 import { useThemeSeason, type ThemeSeason } from "./themes/seasonal";
 
 const themes = {
   light: { colorScheme: "light", themeColor: "#f7f7ed", Decoration: null },
   dark: { colorScheme: "dark", themeColor: "#15201b", Decoration: null },
+  summer: { colorScheme: "light", themeColor: "#fff6df", Decoration: MonthlyEffects },
+  carnival: { colorScheme: "dark", themeColor: "#221037", Decoration: MonthlyEffects },
+  autumn: { colorScheme: "light", themeColor: "#fff1de", Decoration: MonthlyEffects },
+  rain: { colorScheme: "light", themeColor: "#edf5fc", Decoration: MonthlyEffects },
+  coffee: { colorScheme: "dark", themeColor: "#261914", Decoration: MonthlyEffects },
+  junina: { colorScheme: "dark", themeColor: "#102445", Decoration: MonthlyEffects },
+  winter: { colorScheme: "dark", themeColor: "#101e31", Decoration: MonthlyEffects },
+  kites: { colorScheme: "light", themeColor: "#e9faff", Decoration: MonthlyEffects },
+  spring: { colorScheme: "light", themeColor: "#fff1f6", Decoration: MonthlyEffects },
+  halloween: { colorScheme: "dark", themeColor: "#1d1429", Decoration: MonthlyEffects },
+  sunset: { colorScheme: "light", themeColor: "#fff0e9", Decoration: MonthlyEffects },
   christmas: { colorScheme: "dark", themeColor: "#11182f", Decoration: ChristmasSnow },
 } as const;
 
@@ -45,8 +57,8 @@ export function resolveTheme(preference: ThemePreference, media = window.matchMe
 type ThemeValue = {
   theme: ThemePreference;
   resolvedTheme: ResolvedTheme;
-  setTheme: (theme: ThemePreference) => void;
-  season: ThemeSeason | null;
+  setTheme: (theme: ThemePreference | null) => void;
+  season: ThemeSeason;
   seasonalMode: "automatic" | "trial" | null;
   trySeasonalTheme: () => void;
   revertSeasonalTheme: () => void;
@@ -59,12 +71,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [trial, setTrial] = useState(() => readStoredValue(SEASONAL_TRIAL_KEY));
   const season = useThemeSeason();
   const theme = preference ?? "system";
-  const seasonalMode: ThemeValue["seasonalMode"] = !season ? null : preference === null ? "automatic"
+  const seasonalMode: ThemeValue["seasonalMode"] = preference === null ? "automatic"
     : trial === season.id && preference !== season.theme ? "trial" : null;
-  const effectiveTheme = season && seasonalMode ? season.theme : theme;
+  const effectiveTheme = seasonalMode ? season.theme : theme;
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolveTheme(effectiveTheme));
 
-  const setTheme = useCallback((nextTheme: ThemePreference) => {
+  const setTheme = useCallback((nextTheme: ThemePreference | null) => {
     setPreference(nextTheme);
     setTrial(null);
     storeValue(THEME_STORAGE_KEY, nextTheme);
@@ -72,7 +84,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const trySeasonalTheme = useCallback(() => {
-    if (!season || preference === null || preference === season.theme) return;
+    if (preference === null || preference === season.theme) return;
     setTrial(season.id);
     storeValue(SEASONAL_TRIAL_KEY, season.id);
   }, [preference, season]);
@@ -92,6 +104,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const { colorScheme, themeColor } = themes[nextResolved];
       setResolvedTheme(nextResolved);
       document.documentElement.dataset.theme = nextResolved;
+      document.documentElement.toggleAttribute("data-monthly", themes[nextResolved].Decoration === MonthlyEffects);
       document.documentElement.style.colorScheme = colorScheme;
       document.querySelector('meta[name="theme-color"]')?.setAttribute("content", themeColor);
     };

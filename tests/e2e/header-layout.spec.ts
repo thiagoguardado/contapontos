@@ -18,7 +18,7 @@ test("keeps the headers, match details, and ranking aligned across widths", asyn
 
   const originalViewport = page.viewportSize()!;
   const viewportWidth = originalViewport.width;
-  for (const width of [320, 375, 513]) {
+  for (const width of [280, 320, 359, 360, 375, 430, 513, 620, 1280]) {
     await page.setViewportSize({ width, height: 667 });
     const [copy, dice, action] = await Promise.all([
       page.locator(".hero-copy").boundingBox(),
@@ -26,6 +26,13 @@ test("keeps the headers, match details, and ranking aligned across widths", asyn
       page.locator(".new-game-card").boundingBox(),
     ]);
     expect(copy!.x + copy!.width).toBeLessThan(dice!.x);
+    const title = await page.locator("#hero-title").evaluate((heading) => {
+      const text = document.createRange();
+      text.selectNodeContents(heading);
+      return { lines: text.getClientRects().length, right: text.getBoundingClientRect().right };
+    });
+    expect(title.lines, `ContaPontos at ${width}px`).toBe(1);
+    expect(title.right).toBeLessThanOrEqual(copy!.x + copy!.width + 1);
     const actionGap = action!.y - Math.max(copy!.y + copy!.height, dice!.y + dice!.height);
     expect(actionGap).toBeGreaterThanOrEqual(16);
     expect(actionGap).toBeLessThanOrEqual(24);

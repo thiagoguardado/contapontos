@@ -249,13 +249,13 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
   filter: drop-shadow(0 13px 10px #071a1488);
   animation: dice-in 660ms var(--ease) both;
 }
-.hero-copy { position: relative; grid-area: 1 / 1; }
+.hero-copy { position: relative; grid-area: 1 / 1; container-type: inline-size; }
 .hero-copy h1 {
-  font-size: clamp(1.65rem, 8.4vw, 3.125rem);
+  font-size: min(15.5cqi, 3.125rem);
   line-height: 1.04;
   font-weight: 800;
   letter-spacing: -.045em;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .hero-copy p { color: var(--hero-muted); margin-top: 13px; max-width: 15em; line-height: 1.4; font-size: .96rem; }
 .new-game-card {

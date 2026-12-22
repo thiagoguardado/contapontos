@@ -19,6 +19,17 @@ const englishMessages = {
     system: "System",
     light: "Light",
     dark: "Dark",
+    summer: "Summer",
+    carnival: "Carnival",
+    autumn: "Autumn",
+    rain: "April Rain",
+    coffee: "Coffee",
+    junina: "June Festival",
+    winter: "Winter",
+    kites: "Kites",
+    spring: "Spring",
+    halloween: "Halloween",
+    sunset: "Sunset",
     christmas: "Christmas",
     english: "English",
     portuguese: "Português",
@@ -61,6 +72,7 @@ const englishMessages = {
     todayAt: (time: string) => `Today, ${time}`,
   },
   seasonal: {
+    monthly: "Theme of the month",
     temporary: (theme: string) => `${theme} (seasonal)`,
     dismiss: "Dismiss theme notice",
     useSystem: "Use system theme",
@@ -234,7 +246,7 @@ const englishMessages = {
 
 const portugueseMessages: Messages = {
   meta: { title: "ContaPontos", description: "Marque pontos por voz ou digitando em jogos de mesa e baralho." },
-  common: { language: "Idioma", theme: "Tema", system: "Sistema", light: "Claro", dark: "Escuro", christmas: "Natal", english: "English", portuguese: "Português", close: "Fechar", back: "Voltar", home: "Início", cancel: "Cancelar", confirm: "Confirmar", add: "Adicionar", edit: "Editar", delete: "Excluir", manual: "Manual", byVoice: "Por voz", help: "Ajuda", gotIt: "Entendi", settings: "Configurações", reorder: "Reordenar jogadores", done: "Concluir", moveUp: "Mover para cima", moveDown: "Mover para baixo" },
+  common: { language: "Idioma", theme: "Tema", system: "Sistema", light: "Claro", dark: "Escuro", summer: "Verão", carnival: "Carnaval", autumn: "Outono", rain: "Chuva de Abril", coffee: "Café", junina: "Festa Junina", winter: "Inverno", kites: "Pipas", spring: "Primavera", halloween: "Halloween", sunset: "Pôr do Sol", christmas: "Natal", english: "English", portuguese: "Português", close: "Fechar", back: "Voltar", home: "Início", cancel: "Cancelar", confirm: "Confirmar", add: "Adicionar", edit: "Editar", delete: "Excluir", manual: "Manual", byVoice: "Por voz", help: "Ajuda", gotIt: "Entendi", settings: "Configurações", reorder: "Reordenar jogadores", done: "Concluir", moveUp: "Mover para cima", moveDown: "Mover para baixo" },
   home: {
     tagline: "Marque pontos em jogos de mesa por voz ou digitando.", newGame: "Nova partida", newGameSubtitle: "Cadastre os jogadores", savedOnDevice: "Salvo neste aparelho", history: "Histórico",
     resume: "Retomar partida", matchOptions: "Opções da partida", tie: (total) => `Empate com ${formatScore(total, "pt-BR")} pontos`,
@@ -245,6 +257,7 @@ const portugueseMessages: Messages = {
     deleteGameConfirm: "Excluir esta partida e todas as suas rodadas? Essa ação não pode ser desfeita.", deleteGameLabel: (date) => `Excluir partida de ${date}`, todayAt: (time) => `Hoje, ${time}`,
   },
   seasonal: {
+    monthly: "Tema do mês",
     temporary: (theme) => `${theme} (temporário)`,
     dismiss: "Fechar aviso de tema",
     useSystem: "Usar tema do sistema",
