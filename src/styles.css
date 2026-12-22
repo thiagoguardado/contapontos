@@ -251,7 +251,8 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 }
 .hero-copy { position: relative; grid-area: 1 / 1; container-type: inline-size; }
 .hero-copy h1 {
-  font-size: min(15.5cqi, 3.125rem);
+  /* Leave room for wider system fonts, including WebKit's Linux fallback. */
+  font-size: min(14.4cqi, 3.125rem);
   line-height: 1.04;
   font-weight: 800;
   letter-spacing: -.045em;

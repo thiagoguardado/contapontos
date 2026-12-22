@@ -32,7 +32,7 @@ test("keeps the headers, match details, and ranking aligned across widths", asyn
       return { lines: text.getClientRects().length, right: text.getBoundingClientRect().right };
     });
     expect(title.lines, `ContaPontos at ${width}px`).toBe(1);
-    expect(title.right).toBeLessThanOrEqual(copy!.x + copy!.width + 1);
+    expect(title.right, `ContaPontos at ${width}px`).toBeLessThanOrEqual(copy!.x + copy!.width + 1);
     const actionGap = action!.y - Math.max(copy!.y + copy!.height, dice!.y + dice!.height);
     expect(actionGap).toBeGreaterThanOrEqual(16);
     expect(actionGap).toBeLessThanOrEqual(24);
