@@ -730,6 +730,7 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 .settings-fields { display: grid; gap: 8px; margin-bottom: 14px; }
 .settings-fields label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 8px; font-weight: 690; }
 .theme-revert { justify-self: end; }
+.menu-item svg { flex: none; }
 .menu-list { display: grid; gap: 5px; }
 .menu-item {
   display: flex;

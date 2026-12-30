@@ -132,7 +132,7 @@ export default function HomePage() {
           <PreferenceFields />
           <div className="menu-list">
             <button className="menu-item" onClick={() => void shareApp()}><Icon name="share" />{messages.footer.share} {messages.meta.title}</button>
-            <a className="menu-item" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><Icon name="coffee" />{messages.footer.donate}</a>
+            <a className="menu-item" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><Icon name="heart" /><span>{messages.footer.donate}</span></a>
             <button className="menu-item" onClick={() => void copyPix()}><Icon name="spark" />{messages.footer.pix}</button>
           </div>
           {feedback && <p className="inline-feedback" role="status">{feedback}</p>}

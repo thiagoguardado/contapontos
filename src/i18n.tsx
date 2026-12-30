@@ -83,7 +83,7 @@ const englishMessages = {
   footer: {
     developedBy: "Crafted with ♡ by Thiago Guardado",
     support: "Support",
-    donate: "Buy me a coffee",
+    donate: "Found this helpful? Support my work",
     contact: "Contact",
     pix: "Pix",
     pixCopied: "Pix key copied",
@@ -272,7 +272,7 @@ const portugueseMessages: Messages = {
   footer: {
     developedBy: "Feito com ♡ por Thiago Guardado",
     support: "Apoie",
-    donate: "Me pague um café",
+    donate: "Foi útil? Apoie meu trabalho",
     contact: "Contato",
     pix: "Pix",
     pixCopied: "Chave Pix copiada",

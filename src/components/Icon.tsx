@@ -25,7 +25,7 @@ const icons = {
   sort: <><path d="M4 6h12M4 12h8m-8 6h4m11-7v8m-3-3 3 3 3-3" /></>,
   grip: <path strokeWidth="3" d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" />,
   device: <><rect x="6" y="2.5" width="12" height="19" rx="3" /><path d="M11 18h2" /></>,
-  coffee: <><path d="M4 8h13v5a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5V8Zm13 1h2a2.5 2.5 0 0 1 0 5h-2M3 21h16M8 3v2m5-2v2" /></>,
+  heart: <path d="M12 21 3.8 13A5.8 5.8 0 0 1 12 4.8 5.8 5.8 0 0 1 20.2 13Z" />,
   spark: <path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z" />,
 } satisfies Record<string, React.ReactNode>;
 
