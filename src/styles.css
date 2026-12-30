@@ -748,7 +748,10 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 .help-steps { padding: 0; list-style: none; display: grid; gap: 12px; }
 .help-steps li { display: grid; gap: 3px; }
 .help-steps p { color: var(--muted); line-height: 1.45; }
-.help-storage { margin-top: 15px; padding: 10px; display: flex; align-items: center; gap: 7px; color: var(--accent); background: var(--accent-soft); border-radius: 12px; font-size: .88rem; line-height: 1.4; }
+.help-storage summary { cursor: pointer; font-weight: 700; }
+.help-storage p { margin: 10px 0; color: var(--muted); }
+.help-storage a { color: inherit; text-decoration: underline; }
+.help-storage { margin-top: 15px; padding: 12px; color: var(--accent); background: var(--accent-soft); border-radius: 12px; font-size: .88rem; line-height: 1.4; }
 .inline-feedback { margin-top: 10px; color: var(--accent); font-weight: 730; }
 .alert, .form-error {
   padding: 9px 11px;

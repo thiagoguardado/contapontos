@@ -17,7 +17,13 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
         <li><strong>{messages.help.s2Title}</strong><p>{messages.help.s2Text} {messages.help.s2Fallback}</p></li>
         <li><strong>{messages.help.s3Title}</strong><p>{messages.help.s3Text}</p></li>
       </ol>
-      <p className="help-storage"><Icon name="device" />{messages.help.storage}</p>
+      <details className="help-storage">
+        <summary>{messages.help.privacy}</summary>
+        <p>{messages.help.storage}</p>
+        <p>{messages.help.speechPrivacy}</p>
+        <p>{messages.help.analyticsPrivacy}</p>
+        <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">{messages.help.privacyLink} ↗</a>
+      </details>
     </Sheet>
   );
 }
