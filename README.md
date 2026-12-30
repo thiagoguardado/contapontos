@@ -2,7 +2,7 @@
 
 [Portuguese version](README.pt-BR.md)
 
-ContaPontos is a mobile-first PWA for keeping score in board games, card games, and matches with friends. It has no custom backend, database, analytics, or persistent audio storage.
+ContaPontos is a mobile-first PWA for keeping score in board games, card games, and matches with friends. It has no custom backend, database, or persistent audio storage.
 
 ## Features
 
@@ -28,6 +28,8 @@ Examples:
 Recognition uses the browser speech API. Availability and behavior depend on the browser and operating system. Technical implementation notes are in [docs/voice-recognition.md](docs/voice-recognition.md).
 
 ## Data and privacy
+
+On GitHub Pages, Cloudflare Web Analytics measures visits and performance without cookies. It skips Do Not Track and Global Privacy Control users. Game routes, scores, player names and audio are excluded.
 
 Games are stored in the browser localStorage under the key score-tracker:state:v1. Language and theme preferences use separate keys. The app does not upload or persist audio itself, but speech processing may depend on the provider integrated into the browser. Clearing site data removes games and preferences.
 

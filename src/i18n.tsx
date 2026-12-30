@@ -233,7 +233,7 @@ const englishMessages = {
     s2Fallback: "Use Add round to type scores instead.",
     s3Title: "3. Follow the match",
     s3Text: "Ranking updates live. Edit rounds and players in their tabs. Tap Finish on the match card to end the game and share the result.",
-    storage: "Everything stays on this device (no cloud, no login). Clearing site data erases history.",
+    storage: "Games stay on this device. Clearing site data erases history. Cloudflare measures visits and performance without cookies or game data.",
     close: "Got it",
   },
   share: {
@@ -332,7 +332,7 @@ const portugueseMessages: Messages = {
     duplicatePlayer: "Um jogador foi mencionado mais de uma vez.", roundLimit: "Cada pontuação da rodada deve ficar entre -999.999 e 999.999.", missingScore: (name) => `Não entendi o valor de ${name}.`,
     noPlayers: "Ainda não há jogadores.", ranking: "Ranking", point: "ponto", points: "pontos",
   },
-  help: { title: "Como funciona", intro: "", s1Title: "1. Nova partida", s1Text: "Toque em Nova partida e cadastre dois ou mais jogadores. Dite os nomes ou digite nos campos.", s2Title: "2. Lançar pontos", s2Text: "Toque em Ditar pontos e diga “Mário 10, Ana 7”. Você pode ditar em partes. Confira os valores e confirme a rodada.", s2Fallback: "Use Adicionar rodada para digitar os pontos.", s3Title: "3. Acompanhar", s3Text: "O ranking atualiza na hora. Edite rodadas e jogadores em suas abas. Toque em Finalizar no cartão da partida para encerrar e compartilhar o resultado.", storage: "O histórico fica salvo neste aparelho. Limpar os dados do site apaga as partidas.", close: "Entendi" },
+  help: { title: "Como funciona", intro: "", s1Title: "1. Nova partida", s1Text: "Toque em Nova partida e cadastre dois ou mais jogadores. Dite os nomes ou digite nos campos.", s2Title: "2. Lançar pontos", s2Text: "Toque em Ditar pontos e diga “Mário 10, Ana 7”. Você pode ditar em partes. Confira os valores e confirme a rodada.", s2Fallback: "Use Adicionar rodada para digitar os pontos.", s3Title: "3. Acompanhar", s3Text: "O ranking atualiza na hora. Edite rodadas e jogadores em suas abas. Toque em Finalizar no cartão da partida para encerrar e compartilhar o resultado.", storage: "O histórico fica salvo neste aparelho. Limpar os dados do site apaga as partidas. A Cloudflare mede acessos e desempenho sem cookies nem dados das partidas.", close: "Entendi" },
   share: { title: "Resultado da Partida", heading: "🏆 Resultado da Partida", roundsPlayed: (count) => `🎲 ${count} ${count === 1 ? "rodada jogada" : "rodadas jogadas"}`, callToAction: "Use ContaPontos → thiagoguardado.github.io/contapontos" },
 };
 

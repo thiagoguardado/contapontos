@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-ContaPontos é uma PWA mobile-first para marcar pontos em jogos de mesa, cartas e partidas entre amigos. O app funciona sem backend próprio, banco de dados, analytics ou armazenamento persistente de áudio.
+ContaPontos é uma PWA mobile-first para marcar pontos em jogos de mesa, cartas e partidas entre amigos. O app funciona sem backend próprio, banco de dados ou armazenamento persistente de áudio.
 
 ## Recursos
 
@@ -28,6 +28,8 @@ Exemplos:
 O reconhecimento usa a API de voz do navegador; a disponibilidade e o comportamento dependem do navegador e do sistema operacional. As notas técnicas estão em [docs/voice-recognition.md](docs/voice-recognition.md).
 
 ## Dados e privacidade
+
+No GitHub Pages, o Cloudflare Web Analytics mede acessos e desempenho sem cookies. A medição respeita Do Not Track e Global Privacy Control e exclui rotas das partidas, pontos, nomes e áudio.
 
 As partidas ficam no localStorage do navegador, sob a chave score-tracker:state:v1. Preferências de idioma e tema ficam separadas. O app não envia nem persiste áudio por conta própria; o processamento do reconhecimento pode depender do provedor integrado ao navegador. Limpar os dados do site apaga partidas e preferências.
 
