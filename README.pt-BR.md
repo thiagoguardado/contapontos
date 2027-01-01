@@ -11,6 +11,7 @@ ContaPontos é uma PWA mobile-first para marcar pontos em jogos de mesa, cartas 
 - edição manual, ranking com empates, desfazer e encerramento;
 - histórico de várias partidas salvo no dispositivo;
 - compartilhamento do resultado com fallback para clipboard;
+- O manifesto oferece prévias de instalação e atalhos para Nova partida e Histórico nos navegadores compatíveis. As capturas de exemplo ficam fora do cache offline.
 - PWA instalável, acesso offline e temas claro, escuro e sistema.
 
 ## Ditado de voz

@@ -175,7 +175,7 @@ export default function HomePage() {
 
       <section className="home-section history-section" aria-labelledby="history-title">
         <div className="section-heading">
-          <h2 id="history-title">{messages.home.history}</h2>
+          <h2 id="history-title" tabIndex={-1}>{messages.home.history}</h2>
           {history.length > 0 && <span className="count-badge">{history.length}</span>}
         </div>
         {history.length === 0 ? (

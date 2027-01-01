@@ -295,6 +295,7 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 .season-notice p { margin-top: 3px; color: var(--muted); font-size: .88rem; line-height: 1.4; }
 .season-notice .text-button { display: inline-flex; align-items: center; gap: 6px; margin-left: -8px; }
 
+.history-section { scroll-margin-top: calc(var(--top-safe) + var(--home-header-height) + 12px); }
 .home-section { margin-top: 24px; }
 .section-heading {
   display: flex;

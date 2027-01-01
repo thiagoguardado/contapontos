@@ -10,7 +10,12 @@ import { ThemeProvider } from "./theme";
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0 });
+    if (pathname === "/history") {
+      document.getElementById("history-title")?.focus({ preventScroll: true });
+      document.querySelector(".history-section")?.scrollIntoView({ block: "start" });
+    } else {
+      window.scrollTo({ top: 0, left: 0 });
+    }
     const updateScrollState = () => document.documentElement.toggleAttribute("data-scrolled", window.scrollY > 0);
     updateScrollState();
     window.addEventListener("scroll", updateScrollState, { passive: true });
@@ -28,6 +33,7 @@ export default function App() {
             <ScrollToTop />
             <Routes>
               <Route path="/" element={<HomePage />} />
+              <Route path="/history" element={<HomePage />} />
               <Route path="/games/new" element={<NewGamePage />} />
               <Route path="/games/:gameId" element={<GamePage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
