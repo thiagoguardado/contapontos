@@ -374,16 +374,43 @@ button, .icon-button, .new-game-card, .game-card-main, .menu-item {
 .app-footer {
   margin-top: auto;
   padding: 28px 0 max(18px, var(--bottom-safe));
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 14px 8px;
   align-items: center;
-  justify-content: space-between;
-  gap: 1px 8px;
   color: var(--muted);
   font-size: .8rem;
 }
-.app-footer span, .app-footer a { min-height: 44px; display: inline-flex; align-items: center; gap: 5px; }
-.app-footer a { text-underline-offset: .2em; }
+.app-footer::before {
+  content: "";
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
+}
+.footer-identity strong, .footer-storage, .footer-support {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.footer-identity strong { color: var(--ink); font-size: 1rem; letter-spacing: -.035em; }
+.footer-identity img { border-radius: 7px; }
+.footer-identity a { display: inline-block; padding-top: 5px; text-decoration: none; }
+.footer-identity a:hover { text-decoration: underline; }
+.footer-support {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  text-decoration: none;
+}
+.footer-support:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px var(--accent); }
+.footer-storage { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 360px) {
+  .app-footer { font-size: .75rem; }
+  .footer-support { padding: 0 7px; gap: 5px; }
+}
+
 
 .setup-form, .scoreboard-shell { flex: 1; }
 .setup-form { display: flex; flex-direction: column; }

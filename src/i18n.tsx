@@ -81,8 +81,8 @@ const englishMessages = {
     trial: { title: (theme: string) => `Trying the ${theme} theme`, description: (date: string) => `Your usual theme comes back after ${date}.`, action: "Revert theme" },
   },
   footer: {
-    developedBy: "Crafted with ♡ by Thiago Guardado",
-    support: "Support",
+    developedBy: "By",
+    support: "Support the project",
     donate: "Found this helpful? Support my work",
     contact: "Contact",
     pix: "Pix",
@@ -270,8 +270,8 @@ const portugueseMessages: Messages = {
     trial: { title: (theme) => `Experimentando o tema ${theme}`, description: (date) => `Seu tema habitual volta depois de ${date}.`, action: "Reverter tema" },
   },
   footer: {
-    developedBy: "Feito com ♡ por Thiago Guardado",
-    support: "Apoie",
+    developedBy: "Por",
+    support: "Apoiar o projeto",
     donate: "Foi útil? Apoie meu trabalho",
     contact: "Contato",
     pix: "Pix",

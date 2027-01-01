@@ -10,6 +10,8 @@ import { useI18n, type Locale, type Messages } from "../i18n";
 import { useAppStore } from "../store";
 import type { Game } from "../types";
 
+const supportUrl = "https://buymeacoffee.com/thiagoguardado";
+
 function formatStartedAt(value: string, locale: Locale, messages: Messages): string {
   const date = new Date(value);
   const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(date);
@@ -132,7 +134,7 @@ export default function HomePage() {
           <PreferenceFields />
           <div className="menu-list">
             <button className="menu-item" onClick={() => void shareApp()}><Icon name="share" />{messages.footer.share} {messages.meta.title}</button>
-            <a className="menu-item" href="https://buymeacoffee.com/thiagoguardado" target="_blank" rel="noopener noreferrer"><Icon name="heart" /><span>{messages.footer.donate}</span></a>
+            <a className="menu-item" href={supportUrl} target="_blank" rel="noopener noreferrer"><Icon name="heart" /><span>{messages.footer.donate}</span></a>
             <button className="menu-item" onClick={() => void copyPix()}><Icon name="spark" />{messages.footer.pix}</button>
           </div>
           {feedback && <p className="inline-feedback" role="status">{feedback}</p>}
@@ -189,8 +191,14 @@ export default function HomePage() {
       </section>
 
       <footer className="app-footer">
-        <span><Icon name="device" size={15} />{messages.home.savedOnDevice}</span>
-        <a href="https://thiagoguardado.com.br/" target="_blank" rel="noopener noreferrer">@thiagoguardado</a>
+        <div className="footer-identity">
+          <strong><img src={`${import.meta.env.BASE_URL}app-mark.png`} alt="" width={26} height={26} />{messages.meta.title}</strong>
+          <a href="https://thiagoguardado.com.br/" target="_blank" rel="noopener noreferrer">{messages.footer.developedBy} @thiagoguardado</a>
+        </div>
+        <a className="footer-support" href={supportUrl} target="_blank" rel="noopener noreferrer">
+          <Icon name="heart" size={17} />{messages.footer.support}
+        </a>
+        <span className="footer-storage"><Icon name="device" size={15} />{messages.home.savedOnDevice}</span>
       </footer>
     </main>
   );
